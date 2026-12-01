@@ -9,16 +9,18 @@
    Si canvia la data, actualitzeu-la aquí i també al hero d'index.html. */
 const DATA_ACTIVITAT = '2026-12-21T09:00:00+01:00';
 
-/* Llista de les 10 proves. Cada prova té:
+/* Llista de les 9 proves. Cada prova té:
    - titol, etiqueta (subtítol curt), icona (id del sprite SVG)
-   - pos: posició al mapa aeri [x, y] en % (esquerra, dalt) sobre img/mapa-estacions.jpg
+   - pos: posició a l'esquema de la pista [x, y] en % (esquerra, dalt)
+   - color: color del marcador de l'estació (igual que a l'esquema del pavelló)
    - descripcio i punts (llista de regles de puntuació: [text, punts]) */
 const PROVES = [
   {
     titol: 'Crossbar Challenge',
     etiqueta: 'Futbol',
     icona: 'i-travesser',
-    pos: [34.3, 27.6],
+    pos: [9.9, 49.9],
+    color: '#e53935',
     descripcio: 'Xuts per torns per tocar el travesser de la porteria. Precisió i sang freda.',
     punts: [
       ['Cada toc al travesser', '1 punt'],
@@ -26,21 +28,22 @@ const PROVES = [
     ]
   },
   {
-    titol: 'Globus volador',
-    etiqueta: 'Coordinació',
-    icona: 'i-globus',
-    pos: [54.2, 39.7],
-    descripcio: 'Porteu un globus del punt A al punt B sense que toqui a terra. Ningú no el pot tocar dues vegades seguides.',
+    titol: 'Transportar els regals',
+    etiqueta: 'Cooperació',
+    icona: 'i-regal',
+    pos: [24.0, 12.9],
+    color: '#fb8c00',
+    descripcio: 'Porteu els regals del punt A al punt B entre tot l\'equip, sense que caiguin a terra.',
     punts: [
-      ['Arribar al punt B sense que caigui', 'Punts base'],
-      ['Variants amb parts del cos concretes', 'Més punts']
+      ['Sistema de puntuació', '[PER CONFIRMAR]']
     ]
   },
   {
-    titol: "Pilota a l'aro",
+    titol: "Posar la pilota a l'aro",
     etiqueta: 'Punteria',
     icona: 'i-aro',
-    pos: [67.6, 23.0],
+    pos: [38.9, 12.9],
+    color: '#fdd835',
     descripcio: 'Llançament tipus petanca: heu de ficar la pilota dins d\'un cèrcol col·locat a terra.',
     punts: [
       ['Pilota dins del cèrcol', 'Punts'],
@@ -51,7 +54,8 @@ const PROVES = [
     titol: 'Cursa de la cullera',
     etiqueta: 'Equilibri',
     icona: 'i-cullera',
-    pos: [50.0, 24.1],
+    pos: [61.2, 12.9],
+    color: '#43a047',
     descripcio: 'Porteu pilotes de ping-pong del punt A al B amb una cullera a la boca, sense mans. Si cau, tornes a començar.',
     punts: [
       ['Cada pilota que arriba al punt B', '1 punt'],
@@ -62,7 +66,8 @@ const PROVES = [
     titol: 'Tirs de bàsquet',
     etiqueta: 'Bàsquet',
     icona: 'i-basquet',
-    pos: [75.9, 80.6],
+    pos: [76.1, 12.9],
+    color: '#00897b',
     descripcio: 'Tres nivells de tir: tir lliure, mitja distància i triple. I compte: hi ha una ruleta sorpresa!',
     punts: [
       ['Tir lliure', 'Menys punts'],
@@ -75,7 +80,8 @@ const PROVES = [
     titol: 'Encerta la galleda',
     etiqueta: 'Precisió',
     icona: 'i-galleda',
-    pos: [70.5, 37.3],
+    pos: [90.2, 49.9],
+    color: '#1e88e5',
     descripcio: 'Amb una pala de bàdminton, feu entrar la pilota a una de les 4 galledes.',
     punts: [
       ['Galleda més propera', 'Menys punts'],
@@ -83,23 +89,11 @@ const PROVES = [
     ]
   },
   {
-    titol: 'El nus humà',
-    etiqueta: 'Cooperació',
-    icona: 'i-nus',
-    pos: [71.6, 53.1],
-    descripcio: 'Amb els ulls tancats, us doneu les mans. Després heu de desfer el nus sense deixar-vos anar.',
-    punts: [
-      ['Menys de 2 minuts', '4 punts'],
-      ['De 2 a 3 minuts', '3 punts'],
-      ['De 3 a 4 minuts', '2 punts'],
-      ['Més de 4 minuts', '1 punt']
-    ]
-  },
-  {
-    titol: 'Tir amb arc',
+    titol: 'Tirs amb arc',
     etiqueta: 'Punteria',
     icona: 'i-arc',
-    pos: [59.1, 63.6],
+    pos: [76.1, 86.8],
+    color: '#8e24aa',
     descripcio: 'Fletxes amb ventosa contra una diana. Apunta bé i respira.',
     punts: [
       ['Segons la zona de la diana on toqui', 'Punts per zona'],
@@ -110,7 +104,8 @@ const PROVES = [
     titol: "Llançament d'anelles",
     etiqueta: 'Habilitat',
     icona: 'i-anelles',
-    pos: [53.6, 83.3],
+    pos: [50.0, 86.8],
+    color: '#d81b60',
     descripcio: 'Encerteu anelles en cons, pals i bitlles.',
     punts: [
       ['Cada objectiu té una puntuació diferent', 'Segons distància'],
@@ -121,7 +116,8 @@ const PROVES = [
     titol: 'Torre de gots',
     etiqueta: 'Construcció',
     icona: 'i-gots',
-    pos: [43.0, 63.0],
+    pos: [24.0, 86.8],
+    color: '#6d4c41',
     descripcio: 'Reproduïu figures amb gots de plàstic: piràmides, torres, escales…',
     punts: [
       ['Com més difícil és la figura', 'Més punts'],
@@ -257,7 +253,7 @@ let provaActual = 0;
 let elementOrigen = null;
 
 function ompleModal(i) {
-  provaActual = (i + PROVES.length) % PROVES.length; // fa la volta de 10 a 1
+  provaActual = (i + PROVES.length) % PROVES.length; // de l'última torna a la primera (i al revés)
   const p = PROVES[provaActual];
   modalEls.icona.setAttribute('href', '#' + p.icona);
   modalEls.num.textContent = `Prova ${provaActual + 1} de ${PROVES.length} · ${p.etiqueta}`;
@@ -305,7 +301,13 @@ modal.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') ompleModal(provaActual - 1);
 });
 
-/* ---------- 7. Mapa aeri amb les 10 estacions ---------- */
+/* ---------- 7. Esquema del pavelló amb les 9 estacions ---------- */
+// Els colors clars (groc, taronja) porten el número en fosc per tenir bon contrast
+function textFosc(hex) {
+  const [r, g, b] = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
+  return (r * 299 + g * 587 + b * 114) / 1000 > 150;
+}
+
 (function dibuixaEstacions() {
   const mapa = document.getElementById('mapa-estacions');
   const llegenda = document.getElementById('llegenda-estacions');
@@ -321,6 +323,8 @@ modal.addEventListener('keydown', (e) => {
     pin.style.left = p.pos[0] + '%';
     pin.style.top = p.pos[1] + '%';
     pin.style.setProperty('--retard', `${i * 90}ms`);
+    pin.style.setProperty('--color', p.color);
+    if (textFosc(p.color)) pin.classList.add('pin--fosc');
     pin.setAttribute('aria-label', `Estació ${n}: ${p.titol}`);
     pin.setAttribute('aria-haspopup', 'dialog');
     pin.innerHTML = `<span aria-hidden="true">${n}</span>`;
@@ -330,7 +334,7 @@ modal.addEventListener('keydown', (e) => {
     const li = document.createElement('li');
     li.innerHTML = `
       <button class="legend__item" type="button" data-prova="${i}" aria-haspopup="dialog">
-        <span class="legend__num" aria-hidden="true">${n}</span>
+        <span class="legend__num${textFosc(p.color) ? ' pin--fosc' : ''}" style="--color:${p.color}" aria-hidden="true">${n}</span>
         <span class="legend__name"><span class="visually-hidden">Estació ${n}: </span>${p.titol}</span>
       </button>`;
     llegenda.appendChild(li);

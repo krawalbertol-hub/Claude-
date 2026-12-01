@@ -348,22 +348,24 @@ h1, h2, h3, h4 { line-height: 1.1; }
 .place__subtitle { font-size: 1.15rem; font-weight: 800; color: var(--c-marca); margin-bottom: 14px; }
 .section__intro--dark { color: var(--c-text-suau); }
 
-/* Mapa aeri amb marcadors numerats */
+/* Esquema de la pista amb marcadors numerats */
 .aerial { background: var(--c-blanc); border-radius: var(--radi-gran); padding: 10px; box-shadow: var(--ombra); }
 .aerial__map { position: relative; border-radius: calc(var(--radi-gran) - 8px); overflow: hidden; }
 .aerial__map img { width: 100%; height: auto; display: block; }
-/* Vel fosc suau perquè els números ressaltin */
-.aerial__map::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgba(11, 37, 69, .15), rgba(11, 37, 69, .3));
-}
+/* Pista dibuixada en SVG: parquet blau amb línies blanques */
+.court { background: #10335e; }
+.court__svg { width: 100%; height: auto; display: block; }
+.court__floor { fill: #1d5a96; }
+.court__lines { fill: none; stroke: rgba(255, 255, 255, .9); stroke-width: 4; }
+.court__dots { fill: #fff; }
+.court__goals { fill: rgba(255, 255, 255, .25); stroke: #fff; stroke-width: 3; }
 .aerial figcaption { font-size: .88rem; color: var(--c-text-suau); padding: 10px 6px 4px; }
 
 .pin {
   position: absolute; z-index: 2; transform: translate(-50%, -50%);
   width: clamp(30px, 8vw, 48px); height: clamp(30px, 8vw, 48px); border-radius: 50%;
   display: grid; place-items: center; padding: 0;
-  background: var(--c-energia); color: var(--c-marca); border: 3px solid var(--c-blanc);
+  background: var(--color, var(--c-energia)); color: var(--c-blanc); border: 3px solid var(--c-blanc);
   font-family: var(--f-display); font-size: clamp(1rem, 4.2vw, 1.55rem); line-height: 1;
   box-shadow: 0 6px 16px rgba(0, 0, 0, .45);
   transition: transform .2s, background-color .2s, color .2s;
@@ -372,7 +374,7 @@ h1, h2, h3, h4 { line-height: 1.1; }
 /* Ona que s'expandeix al voltant de cada marcador */
 .pin::before {
   content: ""; position: absolute; inset: -3px; border-radius: 50%;
-  border: 3px solid var(--c-energia); opacity: 0;
+  border: 3px solid var(--color, var(--c-energia)); opacity: 0;
   animation: ona 2.6s ease-out var(--retard, 0s) infinite;
 }
 @keyframes ona {
@@ -380,8 +382,9 @@ h1, h2, h3, h4 { line-height: 1.1; }
   70%, 100% { transform: scale(1.9); opacity: 0; }
 }
 .pin:hover, .pin:focus-visible, .pin.is-hot {
-  transform: translate(-50%, -50%) scale(1.18); background: var(--c-marca); color: var(--c-blanc); z-index: 3;
+  transform: translate(-50%, -50%) scale(1.2); z-index: 3; box-shadow: 0 0 0 4px var(--c-marca), 0 8px 20px rgba(0, 0, 0, .5);
 }
+.pin--fosc { color: var(--c-marca); }
 
 /* Llegenda de les estacions */
 .legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -394,9 +397,9 @@ h1, h2, h3, h4 { line-height: 1.1; }
 .legend__item:hover, .legend__item.is-hot { border-color: var(--c-energia); transform: translateX(3px); box-shadow: var(--ombra); }
 .legend__num {
   flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--c-marca); color: var(--c-blanc); font-family: var(--f-display); font-size: 1.05rem;
+  background: var(--color, var(--c-marca)); color: var(--c-blanc); font-family: var(--f-display); font-size: 1.05rem;
 }
-.legend__item.is-hot .legend__num, .legend__item:hover .legend__num { background: var(--c-energia); color: var(--c-marca); }
+.legend__num.pin--fosc { color: var(--c-marca); }
 
 /* ---------- 13. Normes ---------- */
 .rules { display: grid; gap: 12px; }
@@ -491,10 +494,10 @@ h1, h2, h3, h4 { line-height: 1.1; }
   .section { padding-block: 104px; }
   .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
   .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-  .tests { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+  .tests { gap: 16px; }
   .rules { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .rule { flex-direction: column; align-items: flex-start; padding: 20px; }
-  .place { grid-template-columns: 1.25fr 1fr; align-items: center; gap: 32px; }
+  .place { grid-template-columns: 1.6fr 1fr; align-items: center; gap: 32px; }
   .place--info { grid-template-columns: 1fr 1.25fr; margin-top: 40px; }
   .legend { grid-template-columns: 1fr; }
   .footer__inner { grid-template-columns: 1.4fr 1fr; align-items: center; }
