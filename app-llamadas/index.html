@@ -264,6 +264,7 @@ nav a.on::after{content:"";position:absolute;top:5px;right:calc(50% - 18px);widt
 <div id="toast" role="status"></div>
 
 <script src="config.js"></script>
+<script src="demo.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script>
 {
@@ -302,7 +303,7 @@ function streak(uid,cnt){let d=TODAY,n=0;if((cnt[uid+'|'+d]||0)<GOAL)d=addDays(d
 
 /* ---------- datos (Supabase) ---------- */
 const CFG=window.ORBIXEL_CONFIG||{};
-const sb=CFG.url&&CFG.anonKey&&window.supabase?window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+let sb=CFG.url&&CFG.anonKey&&window.supabase?window.supabase.createClient(CFG.url,CFG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 const RN={clientes:{ultimaNota:'ultima_nota',notaGoogle:'nota_google'},llamadas:{clienteNombre:'cliente_nombre'},tareas:{hechaFecha:'hecha_fecha',creadoPor:'creado_por'},socios:{}};
 const toDb=(t,o)=>{const m=RN[t],r={};for(const k in o)r[m[k]||k]=o[k];return r};
 const fromDb=(t,o)=>{const m=RN[t],inv={};for(const k in m)inv[m[k]]=k;const r={};for(const k in o)r[inv[k]||k]=o[k]??(k==='hechos'?{}:'');return r};
@@ -322,14 +323,14 @@ async function fetchAll(t,order){let out=[],from=0;for(;;){let q=sb.from(t).sele
 let channel=null;
 async function loadAll(){note('');const[so,cl,ll,ta]=await Promise.all([fetchAll('socios'),fetchAll('clientes'),fetchAll('llamadas','ts'),fetchAll('tareas')]);
 S.socios={};so.forEach(r=>apply('socios',r));S.clientes=cl.map(r=>fromDb('clientes',r));S.llamadas=ll.map(r=>fromDb('llamadas',r));S.tareas=ta.map(r=>fromDb('tareas',r));
-S.ready=true;render();
+S.ready=true;render();if(sb.demo)note('Modo demo: datos de ejemplo. Los cambios no se guardan al recargar.');
 if(!channel){channel=sb.channel('orbixel');for(const t of['socios','clientes','llamadas','tareas'])channel.on('postgres_changes',{event:'*',schema:'public',table:t},pl=>{if(pl.eventType==='DELETE'){pl.old&&pl.old.id&&drop(t,pl.old.id)}else apply(t,pl.new);render()});channel.subscribe()}}
 
 /* ---------- inicio de sesión ---------- */
 let AUTH={tab:'in',msg:'',err:'',recovery:false};
 const base=()=>location.href.split('#')[0];
 function renderLogin(){const lg=$('#login'),b=$('#lgbody');
-if(!sb){lg.classList.remove('off');b.innerHTML='<h1>Falta conectar la base de datos</h1><p class="mute">La app aún no tiene configurado Supabase. Añade la dirección y la clave pública del proyecto en <b>config.js</b>.</p>';return}
+if(!sb||(sb.demo&&!S.uid)){lg.classList.remove('off');b.innerHTML=`<div class="logo" style="margin-bottom:22px"><span class="wm" aria-label="orbixel">orbixel</span><p>Llamadas y tareas de los socios</p></div><h1>Échale un <span class="hl">vistazo</span></h1><p class="mute" style="margin:10px 0 18px">La base de datos todavía no está conectada. Mientras tanto puedes probar la app con datos de ejemplo: los 190 negocios de Girona y tres semanas de llamadas inventadas.</p><button class="pri wide" data-act="demo">Ver la demo</button><p class="small mute" style="margin:12px 0 0">En la demo nada se guarda: al recargar la página vuelve a empezar.</p><p class="foot">@orbixel.agency</p>`;return}
 if(AUTH.recovery){lg.classList.remove('off');b.innerHTML=`<h1>Nueva contraseña</h1><form class="lgf" id="rcf" style="margin-top:14px"><label>Contraseña nueva (mínimo 8 caracteres)<input id="rc-p" type="password" minlength="8" required autocomplete="new-password"></label>${AUTH.err?`<p class="err">${esc(AUTH.err)}</p>`:''}<button class="pri wide" type="submit">Guardar y entrar</button></form>`;
 $('#rcf').addEventListener('submit',async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;const{error}=await sb.auth.updateUser({password:$('#rc-p').value});if(error){AUTH.err='No se pudo cambiar: '+error.message;btn.disabled=false;return renderLogin()}AUTH.recovery=false;AUTH.err='';toast('Contraseña cambiada');renderLogin();render()});return}
 if(S.uid&&S.ready){if(S.socios[S.uid]){lg.classList.add('off');return}
@@ -367,7 +368,7 @@ $('#ring').innerHTML=ringSvg(n);
 $('#hoy-fecha').textContent='Mi día · '+parse(TODAY).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'short'}).replace('.','');
 $('#hoy-tit').innerHTML=n>=GOAL?'¡Objetivo <span class="hl">cumplido</span>!':`Te quedan <span class="hl">${GOAL-n} llamada${GOAL-n===1?'':'s'}</span>`;
 const w=monday(TODAY);const mine=S.llamadas.filter(l=>l.socio===S.uid);
-$('#hoy-stats').innerHTML=[[streak(S.uid,cnt),'días de racha'],[mine.filter(l=>l.fecha>=w).length,'llamadas semana'],[mine.filter(l=>l.fecha>=w&&l.resultado==='reunion').length,'reuniones semana']].map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+$('#hoy-stats').innerHTML=[[streak(S.uid,cnt),streak(S.uid,cnt)===1?'día de racha':'días de racha'],[mine.filter(l=>l.fecha>=w).length,'llamadas semana'],[mine.filter(l=>l.fecha>=w&&l.resultado==='reunion').length,'reuniones semana']].map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
 let html=today.map(l=>{const c=S.clientes.find(x=>x.id===l.cliente);return `<div class="card cl done"><span class="num">✓</span><div><div class="n">${esc(c?c.nombre:l.clienteNombre)}</div><div class="small">${badge(l.resultado)} <span class="mute">${esc(l.hora||'')}${l.nota?' · '+esc(l.nota):''}</span></div></div></div>`}).join('');
 const next=cand.slice(0,n>=GOAL?3:GOAL-n);
 if(n>=GOAL&&next.length)html+=`<p class="mute small" style="margin:6px 0 0">Si quieres seguir, los siguientes:</p>`;
@@ -409,7 +410,7 @@ $('#vs').innerHTML=us.map(id=>{const s=socio(id),L=S.llamadas.filter(l=>l.socio=
 const ct=l30.length?Math.round(100*l30.filter(l=>l.resultado!=='no_contesta').length/l30.length)+'%':'—';
 return `<div class="card"><div class="who">${av(id)}<span>${id===S.uid?'Tú':esc(sname(id))}</span></div><dl>
 <div><dt>Hoy</dt><dd>${hoy}<span class="mute" style="font-size:14px">/${GOAL}</span></dd><div class="meter"><i style="width:${Math.min(100,hoy/GOAL*100)}%;background:${esc(s.color)}"></i></div></div>
-<div><dt>Esta semana</dt><dd>${L.filter(l=>l.fecha>=w).length}</dd></div><div><dt>Racha</dt><dd>${streak(id,cnt)} días</dd></div>
+<div><dt>Esta semana</dt><dd>${L.filter(l=>l.fecha>=w).length}</dd></div><div><dt>Racha</dt><dd>${(k=>k+' día'+(k===1?'':'s'))(streak(id,cnt))}</dd></div>
 <div><dt>Reuniones del mes</dt><dd>${L.filter(l=>l.fecha>=m&&l.resultado==='reunion').length}</dd></div><div><dt>Contestan (30 días)</dt><dd>${ct}</dd></div></dl></div>`}).join('')+(us.length<2?'<div class="card empty" style="display:grid;place-items:center;border-style:dashed;box-shadow:none;background:transparent"><div><span class="av" style="background:var(--panel2);color:var(--mute)">2</span><p style="margin:10px 0 0">Tu socio aún no ha creado su cuenta.</p><p class="small" style="margin:6px 0 0">Pásale el enlace de la app.</p></div></div>':'');
 $('#leg').innerHTML=us.map(id=>`<span><i class="dot" style="background:${esc(socio(id).color)}"></i> ${id===S.uid?'Tú':esc(sname(id))}</span>`).join('')+'<span>- - objetivo (5)</span>';
 drawChart();
@@ -511,6 +512,7 @@ let selRes=null;
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;
 if(a==='close')return closeOv();
 if(a==='pcol'){const box=el.closest('.colors');box.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b===el));const t=document.querySelector('#a-go')||ovb.querySelector('[data-act=psave]');t&&(t.dataset.c=el.dataset.c);return}
+if(a==='demo'){el.disabled=true;el.textContent='Cargando la demo…';sb=await window.makeOrbixelDemo();startAuth();await sb.auth.signInDemo();return}
 if(a==='atab'){AUTH.tab=el.dataset.v;AUTH.err='';AUTH.msg='';return renderLogin()}
 if(a==='forgot'){const email=$('#a-e').value.trim();AUTH.email=email;if(!email){AUTH.err='Escribe tu email arriba y vuelve a pulsar.';return renderLogin()}el.disabled=true;const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:base()});AUTH.err=error?'No se pudo enviar: '+error.message:'';AUTH.msg=error?'':'Te hemos enviado un email para cambiar la contraseña.';return renderLogin()}
 if(a==='logout'){closeOv();AUTH={tab:'in',msg:'',err:'',recovery:false};await sb.auth.signOut();return}
@@ -546,14 +548,15 @@ $('#q').addEventListener('input',()=>{S.page=60;renderClientes()});
 
 /* ---------- arranque ---------- */
 route();
-if(sb){
+function startAuth(){
  sb.auth.onAuthStateChange((ev,session)=>{if(ev==='PASSWORD_RECOVERY')AUTH.recovery=true;
   const uid=session?.user?.id||null;if(uid===S.uid&&(S.ready||!uid)){render();return}
   S.uid=uid;S.email=session?.user?.email||'';S.ready=false;
   if(!uid){if(channel){sb.removeChannel(channel);channel=null}S.socios={};S.clientes=[];S.llamadas=[];S.tareas=[];render();return}
   render();setTimeout(()=>loadAll().catch(e=>{console.error(e);note('No se pudieron cargar los datos. Revisa la conexión y recarga.')}),0)});
  addEventListener('online',()=>S.uid&&loadAll().catch(()=>{}));
-}else render();
+}
+if(sb)startAuth();else render();
 }
 </script>
 </body>
