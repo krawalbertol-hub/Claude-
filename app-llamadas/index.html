@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbixel Llamadas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: herramienta de trabajo diaria, directa, motivadora sin ruido.
+   IDEA: la órbita de Orbixel: cada día son 5 llamadas que completan la vuelta.
+   PICTURE: anillo de 5 segmentos sobre banda violeta en "Mi día"; barras por socio en "Equipo".
+   COLOUR and TYPE: marca Orbixel, noche #0A0A18, violeta #7C3AED, cian #22D3EE, coral #FB7185; Geist.
+   LAYOUT: barra superior con 4 secciones; cada sección una columna de trabajo clara. */
+:root{color-scheme:dark;--bg:#0A0A18;--panel:#13132A;--panel2:#1A1A36;--line:#2A2A50;--ink:#F4F4FB;--mute:#A5A5C8;--vio:#7C3AED;--vio2:#A78BFA;--cyan:#22D3EE;--coral:#FB7185;--ok:#34D399}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:10px;min-height:44px;padding:0 16px}
+button:hover{border-color:var(--vio2)}
+button.pri{background:var(--vio);border-color:var(--vio);color:#fff;font-weight:600}
+button.pri:disabled{opacity:.45;cursor:default}
+button.ghost{background:none;border-color:transparent;color:var(--mute)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px;font-size:16px;width:100%}
+textarea{min-height:80px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mute)}
+label>input,label>select,label>textarea{margin-top:4px;color:var(--ink)}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(30px,4.5vw,44px);font-weight:700}
+h2{font-size:22px;font-weight:600}
+h3{font-size:17px;font-weight:600}
+.mute{color:var(--mute)}.small{font-size:14px}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px max(4vw,16px);background:rgba(10,10,24,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+.brand span{color:var(--mute);font-weight:500}
+nav{display:flex;gap:4px;overflow-x:auto;flex:1}
+nav a{flex:none;color:var(--mute);text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:500}
+nav a.on{background:var(--panel2);color:var(--ink)}
+.me{display:flex;align-items:center;gap:8px;background:none}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+.av{width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;font-size:13px;font-weight:700;color:#0A0A18;flex:none}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,36px) max(4vw,16px)}
+.view{display:none}.view.on{display:block}
+.band{background:var(--vio);color:#fff}
+.hero{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.ring{width:100%;max-width:300px;aspect-ratio:1;margin:auto}
+.stats{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:20px}
+.stat b{display:block;font-size:30px;line-height:1.1}
+.stat span{font-size:14px;opacity:.85}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:start}
+.list{display:grid;gap:10px}
+.cl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.cl .n{font-weight:600}
+.cl .num{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-weight:600;color:var(--mute)}
+.cl.done{opacity:.7}.cl.done .num{background:var(--ok);border-color:var(--ok);color:#0A0A18}
+.tel{color:var(--cyan);text-decoration:none;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 10px;border-radius:99px;background:var(--panel2);white-space:nowrap}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.tools>*{flex:1 1 180px;width:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;color:var(--mute);font-weight:500;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
+.task{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.task:last-child{border-bottom:0}
+.task input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--vio)}
+.task .t{flex:1}.task.ok .t{text-decoration:line-through;color:var(--mute)}
+.grp{margin-top:18px}.grp h3{margin-bottom:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:24px}
+.kpi b{display:block;font-size:32px;line-height:1.1;margin-top:4px}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.socio{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) minmax(0,260px);gap:20px;align-items:center}
+.meter{height:10px;border-radius:99px;background:var(--panel2);overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;border-radius:99px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:56px;border-bottom:1px solid var(--line);position:relative}
+.bars i{flex:1;border-radius:3px 3px 0 0;min-height:2px}
+.bars .goal{position:absolute;left:0;right:0;border-top:1px dashed var(--mute);opacity:.5}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.mini b{display:block;font-size:20px}.mini span{font-size:12px;color:var(--mute)}
+.empty{text-align:center;padding:28px 16px;color:var(--mute)}
+#ov{position:fixed;inset:0;z-index:20;background:rgba(5,5,14,.75);display:none;align-items:flex-start;justify-content:center;padding:5vh 16px;overflow-y:auto}
+#ov.on{display:flex}
+#ovb{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;width:100%;max-width:560px;display:grid;gap:14px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.res button{text-align:left;display:flex;align-items:center;gap:8px}
+.res button.sel{border-color:var(--cyan);background:#0E2A33}
+.row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.colors{display:flex;gap:10px;flex-wrap:wrap}
+.colors button{width:44px;padding:0;border-radius:50%;border:3px solid transparent}
+.colors button.sel{border-color:#fff}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;z-index:30;display:none;max-width:90vw}
+#note{display:none;background:#3A2A10;color:#FCD9A0;padding:10px max(4vw,16px);font-size:14px}
+.hist{display:grid;gap:8px;max-height:220px;overflow-y:auto}
+.hist div{font-size:14px;border-left:3px solid var(--line);padding-left:10px}
+.hero-done{animation:pop .6s ease}
+@keyframes pop{50%{transform:scale(1.04)}}
+@media(prefers-reduced-motion:reduce){.hero-done{animation:none}}
+@media(max-width:860px){.socio{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
+@media(max-width:600px){nav{order:3;flex-basis:100%}.top{gap:8px}.hero{grid-template-columns:1fr}.ring{max-width:200px}.f2{grid-template-columns:1fr}
+table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="16" rx="14" ry="6" fill="none" stroke="#22D3EE" stroke-width="2" transform="rotate(-25 16 16)"/><rect x="11" y="11" width="10" height="10" rx="2" fill="#7C3AED"/></svg>Orbixel <span>Llamadas</span></div>
+  <nav id="nav"><a href="#hoy" data-v="hoy">Mi día</a><a href="#clientes" data-v="clientes">Clientes</a><a href="#tareas" data-v="tareas">Tareas</a><a href="#equipo" data-v="equipo">Equipo</a></nav>
+  <button class="me" id="mebtn" data-act="profile" aria-label="Mi perfil"><span class="av" id="meav" style="background:#A78BFA">?</span><span id="mename">Cargando…</span></button>
+</header>
+<div id="note"></div>
+
+<section class="view" id="v-hoy">
+  <div class="band"><div class="wrap hero">
+    <div id="ring"></div>
+    <div>
+      <p id="hoy-fecha" style="margin:0 0 6px;opacity:.85"></p>
+      <h1 id="hoy-tit">Tus 5 llamadas de hoy</h1>
+      <div class="stats" id="hoy-stats"></div>
+    </div>
+  </div></div>
+  <div class="wrap grid2">
+    <div><div class="head"><h2>Cola de llamadas</h2><button data-act="assign">Asignarme 5 clientes</button></div><div class="list" id="cola"></div></div>
+    <div><div class="head"><h2>Mis tareas de hoy</h2><a href="#tareas" class="tel">Ver todas</a></div><div class="card" id="hoy-tareas"></div></div>
+  </div>
+</section>
+
+<section class="view" id="v-clientes"><div class="wrap">
+  <div class="head"><div><h1>Clientes</h1><p class="mute small" id="cli-sum" style="margin:6px 0 0"></p></div>
+    <div class="row"><button data-act="import">Importar Excel</button><button class="pri" data-act="newclient">Nuevo cliente</button></div></div>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Buscar por nombre, empresa o teléfono" aria-label="Buscar">
+    <select id="fe" aria-label="Estado"></select>
+    <select id="fs" aria-label="Socio"></select>
+  </div>
+  <div id="cli-list"></div>
+</div></section>
+
+<section class="view" id="v-tareas"><div class="wrap">
+  <div class="head"><h1>Tareas</h1><div class="row"><select id="tf" aria-label="Ver tareas de" style="width:auto"><option value="me">Mis tareas</option><option value="all">Todo el equipo</option></select></div></div>
+  <form class="card" id="tform" style="display:grid;gap:12px;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto auto;align-items:end">
+    <label>Nueva tarea<input id="tt" required placeholder="Ej. Enviar propuesta a…"></label>
+    <label>Para<select id="ts"></select></label>
+    <label>Fecha<input id="td" type="date"></label>
+    <label style="display:flex;gap:8px;align-items:center;min-height:44px;color:var(--ink)"><input id="tdia" type="checkbox" style="width:22px;min-height:0;margin:0;accent-color:var(--vio)">Diaria</label>
+    <button class="pri" type="submit">Añadir</button>
+  </form>
+  <div id="t-list"></div>
+</div></section>
+
+<section class="view" id="v-equipo"><div class="wrap">
+  <div class="head"><div><h1 id="eq-tit">Cómo va el equipo</h1><p class="mute" style="margin:6px 0 0">Objetivo: 5 llamadas por socio y día laborable.</p></div></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card" style="margin-bottom:24px"><h3>Llamadas del equipo · últimos 30 días</h3><p class="mute small" style="margin:4px 0 10px" id="leg"></p><div class="fig"><svg id="chart" role="img" aria-label="Llamadas diarias del equipo"></svg></div></div>
+  <h2 style="margin-bottom:12px">Ranking de la semana</h2>
+  <div class="list" id="socios"></div>
+</div></section>
+
+<div id="ov" role="dialog" aria-modal="true"><div id="ovb"></div></div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const fmt=s=>s?parse(s).toLocaleDateString('es-ES',{day:'numeric',month:'short'}):'—';
+const isWeekend=s=>{const g=parse(s).getDay();return g===0||g===6};
+const monday=s=>addDays(s,-((parse(s).getDay()+6)%7));
+const GOAL=5;
+let TODAY=ymd(new Date());
+const RES={pendiente:{t:'Pendiente',c:'#8B8BB0'},no_contesta:{t:'No contesta',c:'#C9C9E3'},volver:{t:'Volver a llamar',c:'#F59E0B'},interesado:{t:'Interesado',c:'#22D3EE'},reunion:{t:'Reunión agendada',c:'#A78BFA'},cliente:{t:'Cerrado',c:'#34D399'},no_interesa:{t:'No interesado',c:'#FB7185'}};
+const CALL_RES=['no_contesta','volver','interesado','reunion','cliente','no_interesa'];
+const COLORS=['#A78BFA','#22D3EE','#FB7185','#F59E0B','#34D399','#60A5FA'];
+const S={db:null,uid:null,myName:'',socios:{},clientes:[],llamadas:[],tareas:[],page:100,view:'hoy'};
+const badge=e=>{const r=RES[e]||RES.pendiente;return `<span class="badge"><i class="dot" style="background:${r.c}"></i>${esc(r.t)}</span>`};
+const socio=id=>S.socios[id]||{nombre:'Sin asignar',color:'#555577'};
+const sname=id=>id?(socio(id).nombre||'Socio'):'Sin asignar';
+const av=id=>{const s=socio(id);return `<span class="av" style="background:${esc(s.color)}" title="${esc(sname(id))}">${esc((sname(id)[0]||'?').toUpperCase())}</span>`};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3200)};
+const fail=e=>{console.error(e);toast(e&&e.code==='invalid_argument'?'No tienes permiso para guardar. Pide al propietario acceso de edición.':'No se pudo guardar. Inténtalo de nuevo.')};
+const note=m=>{const n=$('#note');n.textContent=m||'';n.style.display=m?'block':'none'};
+const sociosIds=()=>Object.keys(S.socios).sort((a,b)=>sname(a).localeCompare(sname(b)));
+
+/* ---------- estadísticas ---------- */
+function counts(){const m={};for(const l of S.llamadas){const k=l.socio+'|'+l.fecha;m[k]=(m[k]||0)+1}return m}
+function streak(uid,cnt){let d=TODAY,n=0;if((cnt[uid+'|'+d]||0)<GOAL)d=addDays(d,-1);for(let i=0;i<180;i++){if(isWeekend(d)&&(cnt[uid+'|'+d]||0)<GOAL){d=addDays(d,-1);continue}if((cnt[uid+'|'+d]||0)>=GOAL){n++;d=addDays(d,-1)}else break}return n}
+const inRange=(f,a,b)=>f>=a&&f<=b;
+
+/* ---------- Mi día ---------- */
+function ringSvg(n){const segs=[];const r=82,c=100;for(let i=0;i<GOAL;i++){const a0=(-90+i*72+4)*Math.PI/180,a1=(-90+(i+1)*72-4)*Math.PI/180;const p=`M${c+r*Math.cos(a0)} ${c+r*Math.sin(a0)} A${r} ${r} 0 0 1 ${c+r*Math.cos(a1)} ${c+r*Math.sin(a1)}`;segs.push(`<path d="${p}" fill="none" stroke="${i<n?'#fff':'rgba(255,255,255,.22)'}" stroke-width="16" stroke-linecap="round"/>`)}
+return `<svg class="ring${n>=GOAL?' hero-done':''}" viewBox="0 0 200 200" role="img" aria-label="${n} de ${GOAL} llamadas hoy">${segs.join('')}<text x="100" y="108" text-anchor="middle" fill="#fff" font-size="54" font-weight="700" font-family="Geist,sans-serif">${Math.min(n,99)}<tspan font-size="24" fill-opacity=".7">/${GOAL}</tspan></text><text x="100" y="134" text-anchor="middle" fill="#fff" fill-opacity=".8" font-size="13" font-family="Geist,sans-serif">llamadas hoy</text></svg>`}
+function queue(){const me=S.uid;const today=S.llamadas.filter(l=>l.socio===me&&l.fecha===TODAY).sort((a,b)=>(a.ts||0)-(b.ts||0));const called=new Set(today.map(l=>l.cliente));
+const order={volver:0,interesado:1,pendiente:2,no_contesta:3};
+const cand=S.clientes.filter(c=>c.socio===me&&c.estado in order&&(!c.proxima||c.proxima<=TODAY)&&!called.has(c.id)).sort((a,b)=>(order[a.estado]-order[b.estado])||String(a.proxima||'').localeCompare(String(b.proxima||''))||(a.orden||0)-(b.orden||0));
+return{today,cand}}
+function renderHoy(){const{today,cand}=queue();const n=today.length;const cnt=counts();
+$('#ring').innerHTML=ringSvg(n);
+$('#hoy-fecha').textContent=parse(TODAY).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+$('#hoy-tit').textContent=n>=GOAL?'Objetivo cumplido. ¡Buen trabajo!':`Te quedan ${GOAL-n} llamada${GOAL-n===1?'':'s'} para el objetivo`;
+const w=monday(TODAY);const mine=S.llamadas.filter(l=>l.socio===S.uid);const wk=mine.filter(l=>l.fecha>=w).length;const reu=mine.filter(l=>l.fecha>=w&&l.resultado==='reunion').length;
+$('#hoy-stats').innerHTML=[[streak(S.uid,cnt)+' días','racha cumpliendo 5'],[wk,'llamadas esta semana'],[reu,'reuniones esta semana']].map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+const done=today.map(l=>{const c=S.clientes.find(x=>x.id===l.cliente);return `<div class="card cl done"><span class="num">✓</span><div><div class="n">${esc(c?c.nombre:l.clienteNombre)}</div><div class="small mute">${esc(l.hora||'')} ${l.nota?'· '+esc(l.nota):''}</div></div>${badge(l.resultado)}</div>`});
+const left=Math.max(GOAL-n,n>=GOAL?3:0);const next=cand.slice(0,left).map((c,i)=>`<div class="card cl"><span class="num">${n+i+1}</span><div><div class="n">${esc(c.nombre)}${c.empresa&&c.empresa!==c.nombre?` <span class="mute small">· ${esc(c.empresa)}</span>`:''}</div><div class="small"><a class="tel" href="tel:${esc(String(c.telefono||'').replace(/[^\d+]/g,''))}">${esc(c.telefono||'Sin teléfono')}</a> ${c.estado!=='pendiente'?badge(c.estado):''} ${c.ultimaNota?`<span class="mute">· ${esc(c.ultimaNota)}</span>`:''}</div></div><button class="pri" data-act="call" data-id="${esc(c.id)}">Registrar</button></div>`);
+let html=done.join('');if(n>=GOAL&&next.length)html+=`<p class="mute small" style="margin:8px 0 0">Si quieres seguir, estos son los siguientes:</p>`;html+=next.join('');
+if(!next.length&&n<GOAL)html+=`<div class="card empty">${S.clientes.some(c=>!c.socio&&c.estado==='pendiente')?'No tienes clientes pendientes. Pulsa <b>Asignarme 5 clientes</b> para coger los siguientes de la lista.':S.clientes.length?'No quedan clientes sin asignar. Importa más desde <a class="tel" href="#clientes">Clientes</a>.':'Aún no hay clientes. Impórtalos desde el Excel en <a class="tel" href="#clientes">Clientes</a>.'}</div>`;
+$('#cola').innerHTML=html;
+const ts=S.tareas.filter(t=>t.socio===S.uid&&(t.diaria||(!t.hecha&&(!t.fecha||t.fecha<=TODAY))||(t.hecha&&t.hechaFecha===TODAY)));
+$('#hoy-tareas').innerHTML=ts.length?ts.map(taskRow).join(''):'<div class="empty">Sin tareas para hoy.</div>'}
+
+/* ---------- Clientes ---------- */
+function fillSelects(){const ids=sociosIds();const opts=ids.map(id=>`<option value="${esc(id)}">${esc(sname(id))}</option>`).join('');
+const fs=$('#fs'),v=fs.value;fs.innerHTML=`<option value="">Todos los socios</option><option value="none">Sin asignar</option>`+opts;fs.value=v;
+const fe=$('#fe');if(!fe.options.length)fe.innerHTML=`<option value="">Todos los estados</option>`+Object.entries(RES).map(([k,r])=>`<option value="${k}">${r.t}</option>`).join('');
+const ts=$('#ts'),tv=ts.value||S.uid;ts.innerHTML=opts;ts.value=tv}
+function renderClientes(){const q=$('#q').value.trim().toLowerCase(),fe=$('#fe').value,fs=$('#fs').value;
+const list=S.clientes.filter(c=>(!fe||c.estado===fe)&&(!fs||(fs==='none'?!c.socio:c.socio===fs))&&(!q||[c.nombre,c.empresa,c.telefono,c.sector,c.ciudad].join(' ').toLowerCase().includes(q))).sort((a,b)=>(a.orden||0)-(b.orden||0));
+const by=k=>S.clientes.filter(c=>c.estado===k).length;
+$('#cli-sum').textContent=`${S.clientes.length} clientes · ${by('pendiente')} pendientes · ${by('interesado')} interesados · ${by('reunion')} reuniones · ${by('cliente')} cerrados · ${S.clientes.filter(c=>!c.socio).length} sin asignar`;
+if(!S.clientes.length){$('#cli-list').innerHTML='<div class="card empty">Todavía no hay clientes. Pulsa <b>Importar Excel</b> y sube el archivo con la lista de llamadas.</div>';return}
+if(!list.length){$('#cli-list').innerHTML='<div class="card empty">Ningún cliente coincide con el filtro.</div>';return}
+$('#cli-list').innerHTML=`<table class="stack"><thead><tr><th>Cliente</th><th>Teléfono</th><th>Estado</th><th>Socio</th><th>Última llamada</th><th>Próximo contacto</th></tr></thead><tbody>${list.slice(0,S.page).map(c=>`<tr data-act="client" data-id="${esc(c.id)}"><td><b>${esc(c.nombre)}</b>${c.empresa&&c.empresa!==c.nombre?`<div class="small mute">${esc(c.empresa)}</div>`:''}</td><td>${esc(c.telefono||'')}</td><td>${badge(c.estado)}</td><td>${c.socio?av(c.socio)+' '+esc(sname(c.socio)):'<span class="mute">Sin asignar</span>'}</td><td>${esc(fmt(c.ultima))}</td><td>${c.proxima?esc(fmt(c.proxima)):''}</td></tr>`).join('')}</tbody></table>${list.length>S.page?`<div class="row" style="justify-content:center;margin-top:14px"><button data-act="more">Mostrar más (${list.length-S.page})</button></div>`:''}`}
+
+/* ---------- Tareas ---------- */
+const tDone=t=>t.diaria?!!(t.hechos&&t.hechos[TODAY]):!!t.hecha;
+function taskRow(t){return `<div class="task${tDone(t)?' ok':''}"><input type="checkbox" data-act="ttog" data-id="${esc(t.id)}" ${tDone(t)?'checked':''} aria-label="Hecha"><span class="t">${esc(t.titulo)}${t.diaria?' <span class="badge">Diaria</span>':''}</span>${S.view==='tareas'&&$('#tf').value==='all'?av(t.socio):''}<span class="small mute">${t.diaria?'':esc(fmt(t.fecha))}</span>${S.view==='tareas'?`<button class="ghost" data-act="tdel" data-id="${esc(t.id)}" aria-label="Borrar tarea">✕</button>`:''}</div>`}
+function renderTareas(){const all=$('#tf').value==='all';const ts=S.tareas.filter(t=>all||t.socio===S.uid).sort((a,b)=>String(a.fecha||'').localeCompare(String(b.fecha||'')));
+const g=[['Diarias',ts.filter(t=>t.diaria)],['Vencidas',ts.filter(t=>!t.diaria&&!t.hecha&&t.fecha&&t.fecha<TODAY)],['Hoy',ts.filter(t=>!t.diaria&&!t.hecha&&(!t.fecha||t.fecha===TODAY))],['Próximas',ts.filter(t=>!t.diaria&&!t.hecha&&t.fecha>TODAY)],['Hechas (últimos 7 días)',ts.filter(t=>!t.diaria&&t.hecha&&t.hechaFecha>=addDays(TODAY,-7))]];
+const html=g.filter(x=>x[1].length).map(([h,l])=>`<div class="grp"><h3>${h} <span class="mute small">${l.length}</span></h3><div class="card">${l.map(taskRow).join('')}</div></div>`).join('');
+$('#t-list').innerHTML=html||'<div class="card empty" style="margin-top:18px">No hay tareas. Añade la primera arriba.</div>'}
+
+/* ---------- Equipo ---------- */
+function renderEquipo(){const ids=sociosIds();const cnt=counts();const n=Math.max(ids.length,1);const w=monday(TODAY),pw=addDays(w,-7),m=TODAY.slice(0,8)+'01',d30=addDays(TODAY,-29);
+const L=S.llamadas;const tod=L.filter(l=>l.fecha===TODAY).length;const wk=L.filter(l=>l.fecha>=w).length;const pwk=L.filter(l=>inRange(l.fecha,pw,addDays(w,-1))).length;
+const l30=L.filter(l=>l.fecha>=d30);const contact=l30.length?Math.round(100*l30.filter(l=>l.resultado!=='no_contesta').length/l30.length):0;
+const delta=wk-pwk;
+$('#kpis').innerHTML=[['Equipo hoy',`${tod} / ${GOAL*ids.length}`,'llamadas'],['Esta semana',wk,`${delta>=0?'+':''}${delta} vs. semana pasada`],['Reuniones este mes',L.filter(l=>l.fecha>=m&&l.resultado==='reunion').length,'agendadas'],['Contacto (30 días)',contact+'%','llamadas que contestan']].map(([a,b,c])=>`<div class="card kpi"><span class="small mute">${a}</span><b>${esc(b)}</b><span class="small mute">${esc(c)}</span></div>`).join('');
+$('#leg').innerHTML=ids.map(id=>`<span style="margin-right:14px"><i class="dot" style="background:${esc(socio(id).color)}"></i> ${esc(sname(id))}</span>`).join('')+'<span>- - objetivo</span>';
+drawChart();
+const days14=[...Array(14)].map((_,i)=>addDays(TODAY,i-13));
+const rows=ids.map(id=>{const mine=L.filter(l=>l.socio===id);return{id,hoy:cnt[id+'|'+TODAY]||0,wk:mine.filter(l=>l.fecha>=w).length,reu:mine.filter(l=>l.fecha>=m&&l.resultado==='reunion').length,st:streak(id,cnt),tk:S.tareas.filter(t=>t.socio===id).reduce((s,t)=>s+(t.diaria?Object.entries(t.hechos||{}).filter(([k,v])=>v&&k>=w).length:(t.hecha&&t.hechaFecha>=w?1:0)),0)}}).sort((a,b)=>b.wk-a.wk);
+$('#socios').innerHTML=rows.length?rows.map((r,i)=>{const s=socio(r.id);const mx=Math.max(GOAL+1,...days14.map(d=>cnt[r.id+'|'+d]||0));
+return `<div class="card socio"><div style="display:flex;gap:12px;align-items:center"><span class="mute" style="width:18px">${i+1}</span>${av(r.id)}<div style="flex:1"><b>${esc(sname(r.id))}</b><div class="small mute">Hoy ${r.hoy}/${GOAL}</div><div class="meter"><i style="width:${Math.min(100,r.hoy/GOAL*100)}%;background:${esc(s.color)}"></i></div></div></div>
+<div><div class="bars" aria-label="Llamadas últimos 14 días"><span class="goal" style="bottom:${GOAL/mx*100}%"></span>${days14.map(d=>{const v=cnt[r.id+'|'+d]||0;return `<i title="${esc(fmt(d))}: ${v}" style="height:${v/mx*100}%;background:${v>=GOAL?esc(s.color):'#3A3A66'}"></i>`}).join('')}</div><div class="small mute" style="display:flex;justify-content:space-between"><span>${esc(fmt(days14[0]))}</span><span>hoy</span></div></div>
+<div class="mini"><div><b>${r.wk}</b><span>semana</span></div><div><b>${r.st}</b><span>racha</span></div><div><b>${r.reu}</b><span>reuniones mes</span></div></div></div>`}).join(''):'<div class="card empty">Todavía no hay socios con perfil.</div>'}
+function drawChart(){const s=$('#chart');if(!s||!s.clientWidth)return;const W=s.clientWidth,H=s.clientHeight,ids=sociosIds(),cnt=counts();const days=[...Array(30)].map((_,i)=>addDays(TODAY,i-29));
+const goal=GOAL*Math.max(ids.length,1);const tot=days.map(d=>ids.reduce((a,id)=>a+(cnt[id+'|'+d]||0),0));const mx=Math.max(goal+2,...tot);
+const pl=30,pb=24,pt=8,cw=(W-pl)/days.length,y=v=>pt+(H-pt-pb)*(1-v/mx);let out='';
+for(const t of[0,Math.round(mx/2),mx])out+=`<line x1="${pl}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="#2A2A50"/><text x="${pl-6}" y="${y(t)+4}" text-anchor="end" fill="#A5A5C8" font-size="11">${t}</text>`;
+days.forEach((d,i)=>{let acc=0;const x=pl+i*cw+cw*.15,bw=cw*.7;for(const id of ids){const v=cnt[id+'|'+d]||0;if(!v)continue;out+=`<rect x="${x}" y="${y(acc+v)}" width="${bw}" height="${y(acc)-y(acc+v)}" fill="${esc(socio(id).color)}"><title>${esc(fmt(d))} · ${esc(sname(id))}: ${v}</title></rect>`;acc+=v}
+const step=W<520?10:5;if((29-i)%step===0)out+=`<text x="${x+bw/2}" y="${H-6}" text-anchor="middle" fill="#A5A5C8" font-size="11">${i===29?'hoy':esc(fmt(d))}</text>`;
+if(!isWeekend(d))out+=`<line x1="${pl+i*cw}" x2="${pl+(i+1)*cw}" y1="${y(goal)}" y2="${y(goal)}" stroke="#F4F4FB" stroke-dasharray="4 3" opacity=".6"/>`});
+s.innerHTML=out}
+const chartRO=new ResizeObserver(drawChart);chartRO.observe($('#chart'));
+
+/* ---------- render ---------- */
+function render(){TODAY=ymd(new Date());const me=S.socios[S.uid];if(me){$('#mename').textContent=me.nombre;$('#meav').textContent=(me.nombre[0]||'?').toUpperCase();$('#meav').style.background=me.color}
+fillSelects();
+for(const a of document.querySelectorAll('#nav a'))a.classList.toggle('on',a.dataset.v===S.view);
+for(const v of document.querySelectorAll('.view'))v.classList.toggle('on',v.id==='v-'+S.view);
+if(!S.db)return;
+({hoy:renderHoy,clientes:renderClientes,tareas:renderTareas,equipo:renderEquipo})[S.view]()}
+function route(){const h=location.hash.slice(1);S.view=['hoy','clientes','tareas','equipo'].includes(h)?h:'hoy';render()}
+addEventListener('hashchange',route);
+
+/* ---------- ventanas ---------- */
+const ov=$('#ov'),ovb=$('#ovb');
+const openOv=h=>{ovb.innerHTML=h;ov.classList.add('on');const f=ovb.querySelector('input,textarea,button.pri');f&&f.focus()};
+const closeOv=()=>{ov.classList.remove('on');ovb.innerHTML=''};
+ov.addEventListener('click',e=>{if(e.target===ov)closeOv()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('on')&&!openProfile.force)closeOv()});
+
+function openProfile(force){openProfile.force=!!force;const me=S.socios[S.uid]||{nombre:S.myName,color:COLORS[Object.keys(S.socios).length%COLORS.length]};
+openOv(`<h2>${force?'Bienvenido a Orbixel Llamadas':'Mi perfil de socio'}</h2>${force?'<p class="mute" style="margin:0">Crea tu perfil para que tus llamadas y tareas queden a tu nombre.</p>':''}
+<label>Tu nombre<input id="p-n" value="${esc(me.nombre)}" maxlength="40"></label><div><label>Tu color</label><div class="colors" style="margin-top:6px">${COLORS.map(c=>`<button type="button" data-act="pcol" data-c="${c}" class="${c===me.color?'sel':''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div></div>
+<div class="row">${force?'':'<button data-act="close">Cancelar</button>'}<button class="pri" data-act="psave" data-c="${esc(me.color)}">Guardar</button></div>`)}
+
+function openCall(id){const c=S.clientes.find(x=>x.id===id);if(!c)return;
+openOv(`<h2>Llamada a ${esc(c.nombre)}</h2><p style="margin:0"><a class="tel" href="tel:${esc(String(c.telefono||'').replace(/[^\d+]/g,''))}">${esc(c.telefono||'Sin teléfono')}</a> ${c.empresa?'<span class="mute">· '+esc(c.empresa)+'</span>':''}</p>${c.notas?`<p class="small mute" style="margin:0">${esc(c.notas)}</p>`:''}
+<div><label style="margin-bottom:6px">¿Cómo ha ido?</label><div class="res">${CALL_RES.map(k=>`<button type="button" data-act="res" data-r="${k}"><i class="dot" style="background:${RES[k].c}"></i>${RES[k].t}</button>`).join('')}</div></div>
+<label>Nota<textarea id="c-nota" placeholder="Qué te ha dicho, siguiente paso…"></textarea></label>
+<label id="c-pw" hidden>Próximo contacto<input type="date" id="c-prox"></label>
+<div class="row"><button data-act="close">Cancelar</button><button class="pri" id="c-save" data-act="csave" data-id="${esc(id)}" disabled>Guardar llamada</button></div>`)}
+
+function openClient(id){const c=id?S.clientes.find(x=>x.id===id):{estado:'pendiente',socio:''};if(!c)return;
+const hist=id?S.llamadas.filter(l=>l.cliente===id).sort((a,b)=>(b.ts||0)-(a.ts||0)):[];
+const f=(k,l,t='text')=>`<label>${l}<input id="k-${k}" type="${t}" value="${esc(c[k]||'')}"></label>`;
+openOv(`<h2>${id?esc(c.nombre):'Nuevo cliente'}</h2>
+<div class="f2">${f('nombre','Nombre')}${f('empresa','Empresa')}${f('telefono','Teléfono','tel')}${f('email','Email','email')}${f('sector','Sector')}${f('ciudad','Ciudad')}
+<label>Socio<select id="k-socio"><option value="">Sin asignar</option>${sociosIds().map(s=>`<option value="${esc(s)}" ${s===c.socio?'selected':''}>${esc(sname(s))}</option>`).join('')}</select></label>
+<label>Estado<select id="k-estado">${Object.entries(RES).map(([k,r])=>`<option value="${k}" ${k===c.estado?'selected':''}>${r.t}</option>`).join('')}</select></label>
+${f('proxima','Próximo contacto','date')}</div>
+<label>Notas<textarea id="k-notas">${esc(c.notas||'')}</textarea></label>
+${id?`<div><h3 style="margin-bottom:8px">Historial (${hist.length})</h3><div class="hist">${hist.length?hist.map(l=>`<div><b>${esc(fmt(l.fecha))}</b> ${esc(l.hora||'')} · ${esc(sname(l.socio))} · ${esc(RES[l.resultado]?.t||'')}${l.nota?`<br><span class="mute">${esc(l.nota)}</span>`:''}</div>`).join(''):'<span class="mute small">Sin llamadas registradas.</span>'}</div></div>`:''}
+<div class="row" style="justify-content:space-between">${id?`<button class="ghost" data-act="kdel" data-id="${esc(id)}">Eliminar</button>`:'<span></span>'}<div class="row">${id?`<button data-act="call" data-id="${esc(id)}">Registrar llamada</button>`:''}<button class="pri" data-act="ksave" data-id="${esc(id||'')}">Guardar</button></div></div>`)}
+
+/* ---------- importar Excel ---------- */
+const norm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+const MAP=[['telefono',/tel|movil|phone|numero/],['email',/mail|correo/],['empresa',/empresa|negocio|compan|razon|marca|comercio/],['nombre',/nombre|contacto|cliente|persona/],['sector',/sector|categor|tipo|activ/],['ciudad',/ciudad|poblac|zona|local|provinc/],['notas',/nota|coment|observ/],['socio',/socio|asignad|responsable/]];
+let IMP=null;
+function openImport(){openOv(`<h2>Importar clientes</h2><p class="mute" style="margin:0">Sube el Excel (.xlsx o .csv) o copia las filas desde Excel y pégalas aquí, con la fila de títulos. Se reconocen columnas como Nombre, Empresa, Teléfono, Email, Sector, Ciudad, Notas y Socio.</p>
+<label>Archivo<input type="file" id="i-file" accept=".xlsx,.xls,.csv"></label><label>O pega aquí<textarea id="i-paste" placeholder="Nombre	Empresa	Teléfono…"></textarea></label><div id="i-prev" class="small"></div>
+<div class="row"><button data-act="close">Cancelar</button><button class="pri" id="i-go" data-act="igo" disabled>Importar</button></div>`);
+$('#i-paste').addEventListener('input',e=>prep(e.target.value.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split(l.includes('\t')?'\t':(l.includes(';')?';':',')))));
+$('#i-file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;$('#i-prev').textContent='Leyendo archivo…';
+try{if(/\.csv$/i.test(file.name)){const t=await file.text();prep(t.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split(l.includes(';')?';':',')))}else{await loadXlsx();const wb=XLSX.read(await file.arrayBuffer());prep(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}))}}catch(err){console.error(err);$('#i-prev').textContent='No se pudo leer el archivo. Prueba a copiar y pegar las filas.'}})}
+function loadXlsx(){return window.XLSX?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
+function prep(rows){rows=rows.filter(r=>r.some(v=>String(v).trim()));if(rows.length<2){IMP=null;$('#i-prev').textContent='Hacen falta la fila de títulos y al menos un cliente.';$('#i-go').disabled=true;return}
+const head=rows[0].map(norm),cols={},used=new Set();for(const[k,re]of MAP){const i=head.findIndex((h,j)=>!used.has(j)&&re.test(h));if(i>=0){cols[k]=i;used.add(i)}}
+if(cols.nombre==null&&cols.empresa==null){$('#i-prev').textContent='No encuentro una columna de nombre o empresa en la primera fila.';$('#i-go').disabled=true;return}
+const phones=new Set(S.clientes.map(c=>String(c.telefono||'').replace(/\D/g,'')).filter(Boolean));let dup=0;
+const byName={};for(const id of sociosIds())byName[norm(sname(id)).split(' ')[0]]=id;
+IMP=rows.slice(1).map(r=>{const g=k=>cols[k]==null?'':String(r[cols[k]]??'').trim();const o={nombre:g('nombre')||g('empresa'),empresa:g('empresa'),telefono:g('telefono'),email:g('email'),sector:g('sector'),ciudad:g('ciudad'),notas:g('notas'),socio:byName[norm(g('socio')).split(' ')[0]]||''};return o}).filter(o=>{if(!o.nombre)return false;const p=o.telefono.replace(/\D/g,'');if(p&&phones.has(p)){dup++;return false}p&&phones.add(p);return true});
+$('#i-prev').innerHTML=`<b>${IMP.length} clientes listos para importar</b>${dup?` · ${dup} repetidos (mismo teléfono) se omiten`:''}<br><span class="mute">Columnas: ${Object.entries(cols).map(([k,i])=>esc(k)+' ← “'+esc(rows[0][i])+'”').join(', ')}</span>`;$('#i-go').disabled=!IMP.length}
+async function doImport(){if(!IMP)return;const b=$('#i-go');b.disabled=true;let base=Math.max(0,...S.clientes.map(c=>c.orden||0))+1,i=0;
+try{for(const o of IMP){await S.db.collection('clientes').add({...o,estado:'pendiente',ultima:'',ultimaNota:'',proxima:'',orden:base++,alta:TODAY});i++;b.textContent=`Importando ${i}/${IMP.length}…`}closeOv();toast(`${i} clientes importados`)}catch(e){fail(e);b.textContent=`Parado en ${i}/${IMP.length}`;if(e&&e.code==='quota_exceeded')toast('Se ha llenado el espacio de la base de datos.')}}
+
+/* ---------- acciones ---------- */
+let selRes=null;
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,id=el.dataset.id;const db=S.db;
+if(a==='close')return closeOv();
+if(a==='profile')return S.db&&openProfile(false);
+if(a==='pcol'){ovb.querySelectorAll('.colors button').forEach(b=>b.classList.toggle('sel',b===el));ovb.querySelector('[data-act=psave]').dataset.c=el.dataset.c;return}
+if(!db)return;
+if(a==='psave'){const n=$('#p-n').value.trim();if(!n)return toast('Escribe tu nombre');el.disabled=true;try{await db.doc('socios/'+S.uid).set({nombre:n.slice(0,40),color:el.dataset.c,alta:S.socios[S.uid]?.alta||TODAY});openProfile.force=false;closeOv()}catch(err){fail(err);el.disabled=false}return}
+if(a==='call'){selRes=null;return openCall(id)}
+if(a==='res'){selRes=el.dataset.r;ovb.querySelectorAll('.res button').forEach(b=>b.classList.toggle('sel',b===el));$('#c-pw').hidden=!['volver','interesado','no_contesta','reunion'].includes(selRes);$('#c-prox').value=selRes==='volver'?addDays(TODAY,1):selRes==='no_contesta'?addDays(TODAY,2):'';$('#c-save').disabled=false;return}
+if(a==='csave'){const c=S.clientes.find(x=>x.id===id);if(!c||!selRes)return;el.disabled=true;const nota=$('#c-nota').value.trim(),prox=$('#c-pw').hidden?'':$('#c-prox').value,d=new Date();
+try{await db.collection('llamadas').add({cliente:id,clienteNombre:c.nombre,socio:S.uid,fecha:TODAY,hora:pad(d.getHours())+':'+pad(d.getMinutes()),ts:Date.now(),resultado:selRes,nota});
+await db.doc('clientes/'+id).update({estado:selRes,ultima:TODAY,ultimaNota:nota,proxima:prox,socio:c.socio||S.uid});closeOv();toast('Llamada registrada')}catch(err){fail(err);el.disabled=false}return}
+if(a==='assign'){const free=S.clientes.filter(c=>!c.socio&&c.estado==='pendiente').sort((x,y)=>(x.orden||0)-(y.orden||0)).slice(0,5);if(!free.length)return toast('No quedan clientes sin asignar');el.disabled=true;
+try{for(const c of free)await db.doc('clientes/'+c.id).update({socio:S.uid});toast(`${free.length} clientes asignados a ti`)}catch(err){fail(err)}el.disabled=false;return}
+if(a==='client')return openClient(id);
+if(a==='newclient')return openClient(null);
+if(a==='ksave'){const g=k=>$('#k-'+k).value.trim();const o={nombre:g('nombre'),empresa:g('empresa'),telefono:g('telefono'),email:g('email'),sector:g('sector'),ciudad:g('ciudad'),socio:g('socio'),estado:g('estado'),proxima:g('proxima'),notas:g('notas')};if(!o.nombre)return toast('El cliente necesita un nombre');el.disabled=true;
+try{if(id)await db.doc('clientes/'+id).update(o);else await db.collection('clientes').add({...o,ultima:'',ultimaNota:'',orden:Math.max(0,...S.clientes.map(c=>c.orden||0))+1,alta:TODAY});closeOv();toast('Cliente guardado')}catch(err){fail(err);el.disabled=false}return}
+if(a==='kdel'){if(!el.dataset.sure){el.dataset.sure=1;el.textContent='¿Seguro? Pulsa otra vez';el.style.color='var(--coral)';return}try{await db.doc('clientes/'+id).delete();closeOv();toast('Cliente eliminado')}catch(err){fail(err)}return}
+if(a==='more'){S.page+=100;return renderClientes()}
+if(a==='import')return openImport();
+if(a==='igo')return doImport();
+if(a==='ttog'){const t=S.tareas.find(x=>x.id===id);if(!t)return;const v=el.checked;try{await db.doc('tareas/'+id).update(t.diaria?{hechos:{[TODAY]:v}}:{hecha:v,hechaFecha:v?TODAY:''})}catch(err){fail(err);el.checked=!v}return}
+if(a==='tdel'){if(!el.dataset.sure){el.dataset.sure=1;el.textContent='¿Borrar?';return}try{await db.doc('tareas/'+id).delete()}catch(err){fail(err)}return}
+});
+$('#tform').addEventListener('submit',async e=>{e.preventDefault();if(!S.db)return;const t=$('#tt').value.trim();if(!t)return;const b=e.submitter;b&&(b.disabled=true);
+try{await S.db.collection('tareas').add({titulo:t.slice(0,200),socio:$('#ts').value||S.uid,fecha:$('#tdia').checked?'':($('#td').value||TODAY),diaria:$('#tdia').checked,hecha:false,hechaFecha:'',hechos:{},creadoPor:S.uid,ts:Date.now()});$('#tt').value='';$('#tdia').checked=false}catch(err){fail(err)}b&&(b.disabled=false)});
+['#q','#fe','#fs'].forEach(s=>$(s).addEventListener('input',()=>{S.page=100;renderClientes()}));
+$('#tf').addEventListener('change',renderTareas);
+
+/* ---------- arranque ---------- */
+route();
+(async()=>{const C=window.claude;const timer=setTimeout(()=>note('Los datos aún no se pueden cargar. Revisa tu conexión; la app se actualizará sola en cuanto respondan.'),10000);
+const block=m=>{clearTimeout(timer);$('#mename').textContent='Sin acceso';note(m)};
+if(!C)return block('Abre esta app desde Claude con tu cuenta para usarla.');
+const[db,user]=await Promise.all([C.use('db'),C.use('user')]);
+if(!db||!user)return block('Inicia sesión en Claude con tu cuenta para ver y guardar llamadas.');
+S.uid=await user.id();if(!S.uid)return block('No se ha podido identificar tu cuenta. Inicia sesión en Claude.');
+try{const p=await user.me();S.myName=(p&&p.name)||''}catch{}
+S.db=db;const fresh={};let asked=false;
+const done=k=>snap=>{if(!snap.metadata.fromCache){fresh[k]=1;if(Object.keys(fresh).length===4){clearTimeout(timer);note('')}}};
+const onErr=e=>{clearTimeout(timer);if(e&&e.code==='revoked')note('Se ha perdido el acceso a los datos. Recarga la página.');else note('No se pudieron cargar los datos.')};
+db.collection('socios').onSnapshot(s=>{S.socios={};s.docs.forEach(d=>S.socios[d.id]=d.data());done('s')(s);if(!s.metadata.fromCache&&!S.socios[S.uid]&&!asked){asked=true;openProfile(true)}render()},onErr);
+db.collection('clientes').limit(1000).onSnapshot(s=>{S.clientes=s.docs.map(d=>({id:d.id,...d.data()}));done('c')(s);render()},onErr);
+db.collection('llamadas').orderBy('ts','desc').limit(1000).onSnapshot(s=>{S.llamadas=s.docs.map(d=>({id:d.id,...d.data()}));done('l')(s);render()},onErr);
+db.collection('tareas').limit(1000).onSnapshot(s=>{S.tareas=s.docs.map(d=>({id:d.id,...d.data()}));done('t')(s);render()},onErr);
+render()})();
+}
+</script>
+</body>
+</html>
