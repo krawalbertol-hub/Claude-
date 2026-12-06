@@ -4,5 +4,5 @@
 // las reglas de supabase.sql (solo los 2 socios autorizados pueden leer y escribir).
 window.ORBIXEL_CONFIG = {
   url: 'https://qftjmrjoxclixkszgbjh.supabase.co',
-  anonKey: ''
+  anonKey: 'sb_publishable_l0vE0oYX0h5dhqYRKETXww_WhYyQVZf'
 };

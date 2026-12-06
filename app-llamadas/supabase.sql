@@ -75,6 +75,12 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.socios where id = auth.uid())
 $$;
 
+-- Privilegios: los visitantes sin cuenta no tocan nada; los usuarios con sesión pasan por las políticas de abajo.
+revoke all on public.permitidos, public.socios, public.clientes, public.llamadas, public.tareas from anon, authenticated;
+grant select, update on public.socios to authenticated;
+grant select, insert, update, delete on public.clientes, public.llamadas, public.tareas to authenticated;
+revoke execute on function public.es_socio() from anon;
+
 alter table public.socios   enable row level security;
 alter table public.clientes enable row level security;
 alter table public.llamadas enable row level security;
