@@ -10,6 +10,10 @@ insert into public.permitidos (email) values
   ('EMAIL_DE_TU_SOCIO@ejemplo.com')
 on conflict do nothing;
 alter table public.permitidos enable row level security; -- sin políticas: la app no puede leerla
+-- Grupo de reparto de cada socio: 'K' o 'P'. Los clientes con para='K' van al socio del grupo K, etc.
+alter table public.permitidos add column if not exists grupo text not null default '';
+-- update public.permitidos set grupo = 'K' where email = 'TU_EMAIL@ejemplo.com';
+-- update public.permitidos set grupo = 'P' where email = 'EMAIL_DE_TU_SOCIO@ejemplo.com';
 
 -- 2) Tablas
 create table if not exists public.socios (
@@ -32,6 +36,7 @@ create table if not exists public.clientes (
   ultima text default '', ultima_nota text default '', proxima text default '',
   orden int default 0, alta text default ''
 );
+alter table public.clientes add column if not exists para text not null default '';
 
 create table if not exists public.llamadas (
   id uuid primary key default gen_random_uuid(),
@@ -62,12 +67,36 @@ begin
           coalesce(nullif(new.raw_user_meta_data->>'nombre', ''), split_part(new.email, '@', 1)),
           coalesce(nullif(new.raw_user_meta_data->>'color', ''), '#A78BFA'))
   on conflict (id) do nothing;
+  -- Le pasan los clientes de su grupo que estaban esperando a que creara la cuenta.
+  update public.clientes set socio = new.id::text
+   where coalesce(socio, '') = '' and para <> ''
+     and para = (select grupo from public.permitidos where lower(email) = lower(new.email));
   return new;
 end $$;
 
 drop trigger if exists orbixel_nuevo_usuario on auth.users;
 create trigger orbixel_nuevo_usuario after insert on auth.users
   for each row execute function public.orbixel_nuevo_usuario();
+
+-- 3b) Un cliente nuevo con grupo (para) va directo al socio de ese grupo, si ya tiene cuenta.
+create or replace function public.orbixel_socio_de(g text) returns text
+language sql stable security definer set search_path = public as $$
+  select u.id::text from auth.users u join public.permitidos p on lower(p.email) = lower(u.email)
+   where p.grupo = g and g <> '' limit 1
+$$;
+revoke execute on function public.orbixel_socio_de(text) from public, anon, authenticated;
+
+create or replace function public.orbixel_cliente_reparto() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(new.socio, '') = '' and coalesce(new.para, '') <> '' then
+    new.socio := coalesce(public.orbixel_socio_de(new.para), '');
+  end if;
+  return new;
+end $$;
+drop trigger if exists orbixel_cliente_reparto on public.clientes;
+create trigger orbixel_cliente_reparto before insert on public.clientes
+  for each row execute function public.orbixel_cliente_reparto();
 
 -- 4) Permisos: solo los socios ven y cambian los datos.
 create or replace function public.es_socio() returns boolean

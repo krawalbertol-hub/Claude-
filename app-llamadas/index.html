@@ -228,7 +228,7 @@ nav a.on::after{content:"";position:absolute;top:5px;right:calc(50% - 18px);widt
     <div class="stats" id="hoy-stats"></div>
   </div>
   <div class="wrap cols">
-    <div><div class="head"><h2>Cola de llamadas</h2><button data-act="assign">+ 5 clientes</button></div><div class="list" id="cola"></div></div>
+    <div><div class="head"><h2>Cola de llamadas</h2><span class="small mute" id="cola-info"></span></div><div class="list" id="cola"></div></div>
     <div><div class="head"><h2>Mis tareas de hoy</h2><a href="#tareas">Ver todas</a></div><div class="card" id="hoy-tareas"></div></div>
   </div>
 </section>
@@ -358,12 +358,13 @@ return `<svg class="ring${n>=GOAL?' pop':''}" viewBox="0 0 200 200" role="img" a
 ${segs}<g class="px" style="transform-origin:100px 100px;transform:rotate(${ang+90}deg)"><rect x="88" y="${100-r-12}" width="24" height="24" fill="#2F5BF7" style="transform-box:fill-box;transform-origin:center;transform:rotate(${-(ang+90)}deg)"/></g>
 <text x="100" y="114" text-anchor="middle" fill="#15161A" font-size="62" font-weight="700" letter-spacing="-2" font-family="Outfit,sans-serif">${Math.min(n,99)}<tspan font-size="26" fill="#6B6E76" font-weight="500">/${GOAL}</tspan></text><text x="100" y="140" text-anchor="middle" fill="#6B6E76" font-size="14" font-weight="500" font-family="Inter,sans-serif">hoy</text></svg>`}
 function queue(){const today=S.llamadas.filter(l=>l.socio===S.uid&&l.fecha===TODAY).sort((a,b)=>(a.ts||0)-(b.ts||0));const called=new Set(today.map(l=>l.cliente));
-const order={volver:0,interesado:1,pendiente:2,no_contesta:3};
-const cand=S.clientes.filter(c=>c.socio===S.uid&&c.estado in order&&(!c.proxima||c.proxima<=TODAY)&&!called.has(c.id)).sort((a,b)=>(order[a.estado]-order[b.estado])||String(a.proxima||'').localeCompare(String(b.proxima||''))||pri(a)-pri(b)||(a.telefono?0:1)-(b.telefono?0:1)||(a.orden||0)-(b.orden||0));
-return{today,cand}}
+const mine=S.clientes.filter(c=>c.socio===S.uid&&!called.has(c.id));
+const cand=mine.filter(c=>c.estado==='pendiente').sort((a,b)=>(a.orden||0)-(b.orden||0));
+const fol=mine.filter(c=>['volver','interesado','no_contesta'].includes(c.estado)&&c.proxima&&c.proxima<=TODAY).sort((a,b)=>String(a.proxima).localeCompare(String(b.proxima))||(a.orden||0)-(b.orden||0));
+return{today,cand,fol}}
 function clientCard(c,i){return `<div class="card cl"><span class="num">${i}</span><div><div class="n" style="display:flex;gap:8px;align-items:center">${prChip(c.prioridad)}<span>${esc(c.nombre)}</span></div><div class="small mute">${sub(c)}${c.telefono?' · <span class="tel">'+esc(c.telefono)+'</span>':''}</div>${c.estado!=='pendiente'||c.ultimaNota?`<div class="small" style="margin-top:6px">${c.estado!=='pendiente'?badge(c.estado):''} ${c.ultimaNota?`<span class="mute">${esc(c.ultimaNota)}</span>`:''}</div>`:c.porque?`<div class="why">${esc(c.porque)}</div>`:''}</div>
 <div class="acts">${phoneBtn(c)}<button class="pri" data-act="call" data-id="${esc(c.id)}">Registrar llamada</button></div></div>`}
-function renderHoy(){const{today,cand}=queue();const n=today.length;const cnt=counts();
+function renderHoy(){const{today,cand,fol}=queue();const n=today.length;const cnt=counts();
 $('#ring').innerHTML=ringSvg(n);
 $('#hoy-fecha').textContent='Mi día · '+parse(TODAY).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'short'}).replace('.','');
 $('#hoy-tit').innerHTML=n>=GOAL?'¡Objetivo <span class="hl">cumplido</span>!':`Te quedan <span class="hl">${GOAL-n} llamada${GOAL-n===1?'':'s'}</span>`;
@@ -373,8 +374,11 @@ let html=today.map(l=>{const c=S.clientes.find(x=>x.id===l.cliente);return `<div
 const next=cand.slice(0,n>=GOAL?3:GOAL-n);
 if(n>=GOAL&&next.length)html+=`<p class="mute small" style="margin:6px 0 0">Si quieres seguir, los siguientes:</p>`;
 html+=next.map((c,i)=>clientCard(c,n+i+1)).join('');
-if(!next.length&&n<GOAL)html+=`<div class="card empty">${S.clientes.some(c=>!c.socio&&c.estado==='pendiente')?'No tienes clientes pendientes. Pulsa <b>+ 5 clientes</b> para coger los siguientes de la lista.':S.clientes.length?'No quedan clientes libres. Importa más en <a href="#clientes">Clientes</a>.':'Aún no hay clientes.<br><br><button class="pri" data-act="seed">Cargar los 190 negocios de Girona</button>'}</div>`;
+if(!next.length&&n<GOAL)html+=`<div class="card empty">${S.clientes.some(c=>c.socio===S.uid)?'Ya has llamado a todos tus clientes. Importa más en <a href="#clientes">Clientes</a>.':S.clientes.length?'Todavía no tienes clientes asignados.':'Aún no hay clientes.<br><br><button class="pri" data-act="seed">Cargar los 190 negocios de Girona</button>'}</div>`;
+if(fol.length)html+=`<div class="head" style="margin-top:18px"><h2>Para volver a llamar</h2></div>`+fol.map((c,i)=>clientCard(c,'↻')).join('');
 $('#cola').innerHTML=html;
+const left=cand.length,tot=S.clientes.filter(c=>c.socio===S.uid).length;
+$('#cola-info').textContent=tot?`${tot-left} de ${tot} llamados`:'';
 const ts=S.tareas.filter(t=>t.socio===S.uid&&(t.diaria||(!t.hecha&&(!t.fecha||t.fecha<=TODAY))||(t.hecha&&t.hechaFecha===TODAY)));
 $('#hoy-tareas').innerHTML=ts.length?ts.map(t=>taskRow(t,false)).join(''):'<div class="empty">Sin tareas para hoy.</div>'}
 
@@ -499,7 +503,9 @@ const p=tel.replace(/\D/g,'');if((p&&phones.has(p))||names.has(norm(nombre))){du
 IMP.sort((a,b)=>pri(a)-pri(b)||(a.telefono?0:1)-(b.telefono?0:1)||b.puntos-a.puntos);
 pv.innerHTML=`<b>${IMP.length} negocios listos para importar</b>${dup?` · ${dup} repetidos se omiten`:''}<br><span class="mute">Columnas: ${Object.entries(cols).map(([k,i])=>esc(k)+' ← “'+esc(rows[hi][i])+'”').join(', ')}</span>`;go.disabled=!IMP.length;return true}
 async function doImport(){if(!IMP)return;const b=$('#i-go');b.disabled=true;let base=Math.max(0,...S.clientes.map(c=>c.orden||0))+1,i=0;
-try{for(let k=0;k<IMP.length;k+=50){const part=IMP.slice(k,k+50).map(o=>({...o,ultima:'',ultimaNota:'',proxima:'',orden:base++,alta:TODAY}));await DB.addMany('clientes',part);i+=part.length;b.textContent=`Importando ${i}/${IMP.length}…`}closeOv();toast(`${i} clientes importados`)}catch(e){fail(e);b.textContent=`Parado en ${i}/${IMP.length}`}}
+const load={K:0,P:0};for(const c of S.clientes)if(c.para in load&&c.estado==='pendiente')load[c.para]++;
+const grp=o=>{if(o.socio)return '';const g=load.K<=load.P?'K':'P';load[g]++;return g};
+try{for(let k=0;k<IMP.length;k+=50){const part=IMP.slice(k,k+50).map(o=>({...o,para:grp(o),ultima:'',ultimaNota:'',proxima:'',orden:base++,alta:TODAY}));await DB.addMany('clientes',part);i+=part.length;b.textContent=`Importando ${i}/${IMP.length}…`}closeOv();toast(`${i} clientes importados`)}catch(e){fail(e);b.textContent=`Parado en ${i}/${IMP.length}`}}
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const SEEDN=190;let seeding=false;
@@ -529,8 +535,6 @@ if(a==='res'){selRes=el.dataset.r;ovb.querySelectorAll('.res button').forEach(b=
 if(a==='csave'){const c=S.clientes.find(x=>x.id===id);if(!c||!selRes)return;el.disabled=true;const nota=$('#c-nota').value.trim(),prox=$('#c-pw').hidden?'':$('#c-prox').value,d=new Date();
 try{await DB.add('llamadas',{cliente:id,clienteNombre:c.nombre,socio:S.uid,fecha:TODAY,hora:pad(d.getHours())+':'+pad(d.getMinutes()),ts:Date.now(),resultado:selRes,nota});
 const upd={estado:selRes,ultima:TODAY,ultimaNota:nota,proxima:prox,socio:c.socio||S.uid};const tel=$('#c-tel')?.value.trim();if(tel)upd.telefono=tel;await DB.update('clientes',id,upd);closeOv();toast('Llamada registrada')}catch(err){fail(err);el.disabled=false}return}
-if(a==='assign'){const free=S.clientes.filter(c=>!c.socio&&c.estado==='pendiente').sort((x,y)=>pri(x)-pri(y)||(x.telefono?0:1)-(y.telefono?0:1)||(x.orden||0)-(y.orden||0)).slice(0,5);if(!free.length)return toast('No quedan clientes libres');el.disabled=true;
-try{await DB.updateMany('clientes',free.map(c=>c.id),{socio:S.uid});toast(`${free.length} clientes asignados a ti`)}catch(err){fail(err)}el.disabled=false;return}
 if(a==='client')return openClient(id);
 if(a==='newclient')return openClient(null);
 if(a==='ksave'){const g=k=>$('#k-'+k).value.trim();const o={nombre:g('nombre'),empresa:g('empresa'),telefono:g('telefono'),email:g('email'),sector:g('sector'),ciudad:g('ciudad'),socio:g('socio'),estado:g('estado'),proxima:g('proxima'),notas:g('notas'),prioridad:g('prioridad')};if(!o.nombre)return toast('El cliente necesita un nombre');el.disabled=true;

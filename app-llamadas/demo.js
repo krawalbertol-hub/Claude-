@@ -19,22 +19,25 @@ window.makeOrbixelDemo = async function () {
   // Historial inventado de las últimas 3 semanas para ver el progreso.
   const RES = ['no_contesta', 'no_contesta', 'volver', 'interesado', 'reunion', 'no_interesa'];
   let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-  let ci = 40, id = 1;
+  // Reparto como en la app real: los del grupo K para ti, los del P para tu socio, en orden de lista.
+  db.clientes.sort((a, b) => (a.orden || 0) - (b.orden || 0));
+  db.clientes.forEach((c, i) => { c.socio = (c.para || (i % 2 ? 'P' : 'K')) === 'K' ? ME : PARTNER; });
+  const next = { [ME]: 0, [PARTNER]: 0 };
+  const own = u => db.clientes.filter(c => c.socio === u);
+  let id = 1;
   const today = new Date();
   for (let d = 20; d >= 1; d--) {
     const dt = new Date(today); dt.setDate(dt.getDate() - d);
     if (dt.getDay() === 0 || dt.getDay() === 6) continue;
     for (const u of [ME, PARTNER]) {
-      const n = 3 + Math.floor(rnd() * 4);
-      for (let j = 0; j < n && ci < db.clientes.length; j++) {
-        const c = db.clientes[ci++], r = RES[Math.floor(rnd() * RES.length)];
+      const list = own(u), n = 3 + Math.floor(rnd() * 3); // algunos días no llegan a 5: esos clientes se repiten al día siguiente
+      for (let j = 0; j < n && next[u] < list.length; j++) {
+        const c = list[next[u]++], r = RES[Math.floor(rnd() * RES.length)];
         db.llamadas.push({ id: 'l' + id++, cliente: c.id, cliente_nombre: c.nombre, socio: u, fecha: ymd(dt), hora: pad(9 + j) + ':' + pad(Math.floor(rnd() * 60)), ts: dt.getTime() + j * 3600e3, resultado: r, nota: r === 'reunion' ? 'Demo agendada' : r === 'interesado' ? 'Pide precios por email' : '' });
-        Object.assign(c, { socio: u, estado: r, ultima: ymd(dt), ultima_nota: '' });
+        Object.assign(c, { estado: r, ultima: ymd(dt), ultima_nota: '', proxima: r === 'volver' && rnd() < 0.3 ? ymd(today) : '' });
       }
     }
   }
-  // Clientes de hoy: los 10 primeros (prioridad A), 5 para cada socio.
-  db.clientes.slice(0, 10).forEach((c, i) => { c.socio = i < 5 ? ME : PARTNER; });
   const t0 = ymd(today);
   db.tareas.push(
     { id: 't1', titulo: 'Revisar las llamadas de ayer', socio: ME, fecha: '', diaria: true, hecha: false, hecha_fecha: '', hechos: {}, creado_por: ME, ts: 1 },
