@@ -6,8 +6,8 @@ window.makeOrbixelDemo = async function () {
   const ME = 'demo-yo', PARTNER = 'demo-socio';
   const db = {
     socios: [
-      { id: ME, nombre: 'Tú', color: '#2F5BF7', alta: '2026-01-01T00:00:00Z' },
-      { id: PARTNER, nombre: 'Tu socio', color: '#15161A', alta: '2026-01-02T00:00:00Z' }
+      { id: ME, nombre: 'Tú', color: '#2F5BF7', alta: new Date(Date.now() - 22 * 864e5).toISOString() },
+      { id: PARTNER, nombre: 'Tu socio', color: '#15161A', alta: new Date(Date.now() - 22 * 864e5).toISOString() }
     ],
     clientes: [], llamadas: [], tareas: []
   };
