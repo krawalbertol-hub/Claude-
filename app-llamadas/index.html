@@ -75,6 +75,12 @@ nav a.on svg{color:var(--vio2)}
 .tel{white-space:nowrap}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 10px;border-radius:99px;background:var(--panel2);white-space:nowrap}
 .empty{text-align:center;padding:24px 12px;color:var(--mute)}
+.pr{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:7px;font-size:13px;font-weight:700;color:#0A0A18;padding:0 6px;flex:none}
+.pr-A{background:#A78BFA}.pr-B{background:#22D3EE}.pr-C{background:#55557A;color:#F4F4FB}
+.why{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;color:var(--mute);margin-top:6px}
+.pitch{background:var(--panel2);border-radius:14px;padding:12px 14px;display:grid;gap:8px;font-size:15px}
+.pitch b{display:block;font-size:12px;color:var(--vio2);font-weight:600}
+.meta{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
 
 /* clientes */
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin:10px 0 14px;scrollbar-width:none}
@@ -205,6 +211,7 @@ nav a.on svg{color:var(--vio2)}
   <div class="row" style="margin-bottom:12px"><button data-act="import">Importar Excel</button><button class="pri" data-act="newclient">+ Nuevo</button></div>
   <input id="q" type="search" placeholder="Buscar nombre, empresa o teléfono" aria-label="Buscar">
   <div class="chips" id="fs-chips"></div>
+  <div class="chips" id="fp-chips" style="margin-top:-6px"></div>
   <div class="chips" id="fe-chips" style="margin-top:-6px"></div>
   <div id="cli-list"></div>
 </div></section>
@@ -241,12 +248,17 @@ const fmt=s=>s?parse(s).toLocaleDateString('es-ES',{day:'numeric',month:'short'}
 const isWeekend=s=>{const g=parse(s).getDay();return g===0||g===6};
 const monday=s=>addDays(s,-((parse(s).getDay()+6)%7));
 const telHref=t=>'tel:'+String(t||'').replace(/[^\d+]/g,'');
+const safeUrl=u=>/^https:\/\//.test(String(u||''))?String(u):'';
+const prChip=p=>p&&/^[ABC]$/.test(p)?`<span class="pr pr-${p}" title="Prioridad ${p}">${p}</span>`:'';
+const PRI={A:0,B:1,C:2};const pri=c=>PRI[c.prioridad]??3;
+const sub=c=>[c.sector,c.ciudad].filter(Boolean).map(esc).join(' · ');
+const phoneBtn=(c,label)=>c.telefono?`<a href="${esc(telHref(c.telefono))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>${label||'Llamar'}</a>`:safeUrl(c.maps)?`<a href="${esc(safeUrl(c.maps))}" target="_blank" rel="noopener">Buscar teléfono</a>`:'<span></span>';
 const GOAL=5,MAXU=2;
 let TODAY=ymd(new Date());
 const RES={pendiente:{t:'Pendiente',c:'#8B8BB0'},no_contesta:{t:'No contesta',c:'#C9C9E3'},volver:{t:'Volver a llamar',c:'#F59E0B'},interesado:{t:'Interesado',c:'#22D3EE'},reunion:{t:'Reunión',c:'#A78BFA'},cliente:{t:'Cerrado',c:'#34D399'},no_interesa:{t:'No interesado',c:'#FB7185'}};
 const CALL_RES=['no_contesta','volver','interesado','reunion','cliente','no_interesa'];
 const COLORS=['#A78BFA','#22D3EE','#FB7185','#F59E0B','#34D399','#60A5FA'];
-const S={db:null,uid:null,myName:'',socios:{},clientes:[],llamadas:[],tareas:[],page:60,view:'hoy',fs:'me',fe:'',tf:'me',ready:false};
+const S={fp:'',db:null,uid:null,myName:'',socios:{},clientes:[],llamadas:[],tareas:[],page:60,view:'hoy',fs:'me',fe:'',tf:'me',ready:false};
 const badge=e=>{const r=RES[e]||RES.pendiente;return `<span class="badge"><i class="dot" style="background:${r.c}"></i>${esc(r.t)}</span>`};
 const socio=id=>S.socios[id]||{nombre:'Sin asignar',color:'#555577'};
 const sname=id=>id?(S.socios[id]?.nombre||'Socio'):'Sin asignar';
@@ -282,10 +294,10 @@ function ringSvg(n){const r=80,c=100;let segs='';for(let i=0;i<GOAL;i++){const a
 return `<svg class="ring${n>=GOAL?' pop':''}" viewBox="0 0 200 200" role="img" aria-label="${n} de ${GOAL} llamadas hoy">${segs}<text x="100" y="112" text-anchor="middle" fill="#fff" font-size="60" font-weight="700" font-family="Geist,sans-serif">${Math.min(n,99)}<tspan font-size="26" fill-opacity=".7">/${GOAL}</tspan></text><text x="100" y="140" text-anchor="middle" fill="#fff" fill-opacity=".8" font-size="15" font-family="Geist,sans-serif">hoy</text></svg>`}
 function queue(){const today=S.llamadas.filter(l=>l.socio===S.uid&&l.fecha===TODAY).sort((a,b)=>(a.ts||0)-(b.ts||0));const called=new Set(today.map(l=>l.cliente));
 const order={volver:0,interesado:1,pendiente:2,no_contesta:3};
-const cand=S.clientes.filter(c=>c.socio===S.uid&&c.estado in order&&(!c.proxima||c.proxima<=TODAY)&&!called.has(c.id)).sort((a,b)=>(order[a.estado]-order[b.estado])||String(a.proxima||'').localeCompare(String(b.proxima||''))||(a.orden||0)-(b.orden||0));
+const cand=S.clientes.filter(c=>c.socio===S.uid&&c.estado in order&&(!c.proxima||c.proxima<=TODAY)&&!called.has(c.id)).sort((a,b)=>(order[a.estado]-order[b.estado])||String(a.proxima||'').localeCompare(String(b.proxima||''))||pri(a)-pri(b)||(a.telefono?0:1)-(b.telefono?0:1)||(a.orden||0)-(b.orden||0));
 return{today,cand}}
-function clientCard(c,i){return `<div class="card cl"><span class="num">${i}</span><div><div class="n">${esc(c.nombre)}</div><div class="small mute">${c.empresa&&c.empresa!==c.nombre?esc(c.empresa)+' · ':''}<span class="tel">${esc(c.telefono||'Sin teléfono')}</span></div>${c.estado!=='pendiente'||c.ultimaNota?`<div class="small" style="margin-top:6px">${c.estado!=='pendiente'?badge(c.estado):''} ${c.ultimaNota?`<span class="mute">${esc(c.ultimaNota)}</span>`:''}</div>`:''}</div>
-<div class="acts">${c.telefono?`<a href="${esc(telHref(c.telefono))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Llamar</a>`:'<span></span>'}<button class="pri" data-act="call" data-id="${esc(c.id)}">Registrar llamada</button></div></div>`}
+function clientCard(c,i){return `<div class="card cl"><span class="num">${i}</span><div><div class="n" style="display:flex;gap:8px;align-items:center">${prChip(c.prioridad)}<span>${esc(c.nombre)}</span></div><div class="small mute">${sub(c)}${c.telefono?' · <span class="tel">'+esc(c.telefono)+'</span>':''}</div>${c.estado!=='pendiente'||c.ultimaNota?`<div class="small" style="margin-top:6px">${c.estado!=='pendiente'?badge(c.estado):''} ${c.ultimaNota?`<span class="mute">${esc(c.ultimaNota)}</span>`:''}</div>`:c.porque?`<div class="why">${esc(c.porque)}</div>`:''}</div>
+<div class="acts">${phoneBtn(c)}<button class="pri" data-act="call" data-id="${esc(c.id)}">Registrar llamada</button></div></div>`}
 function renderHoy(){const{today,cand}=queue();const n=today.length;const cnt=counts();
 $('#ring').innerHTML=ringSvg(n);
 $('#hoy-fecha').textContent=parse(TODAY).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
@@ -296,7 +308,7 @@ let html=today.map(l=>{const c=S.clientes.find(x=>x.id===l.cliente);return `<div
 const next=cand.slice(0,n>=GOAL?3:GOAL-n);
 if(n>=GOAL&&next.length)html+=`<p class="mute small" style="margin:6px 0 0">Si quieres seguir, los siguientes:</p>`;
 html+=next.map((c,i)=>clientCard(c,n+i+1)).join('');
-if(!next.length&&n<GOAL)html+=`<div class="card empty">${S.clientes.some(c=>!c.socio&&c.estado==='pendiente')?'No tienes clientes pendientes. Pulsa <b>+ 5 clientes</b> para coger los siguientes de la lista.':S.clientes.length?'No quedan clientes libres. Importa más en <a href="#clientes">Clientes</a>.':'Aún no hay clientes. Impórtalos desde el Excel en <a href="#clientes">Clientes</a>.'}</div>`;
+if(!next.length&&n<GOAL)html+=`<div class="card empty">${S.clientes.some(c=>!c.socio&&c.estado==='pendiente')?'No tienes clientes pendientes. Pulsa <b>+ 5 clientes</b> para coger los siguientes de la lista.':S.clientes.length?'No quedan clientes libres. Importa más en <a href="#clientes">Clientes</a>.':'Aún no hay clientes.<br><br><button class="pri" data-act="seed">Cargar los 190 negocios de Girona</button>'}</div>`;
 $('#cola').innerHTML=html;
 const ts=S.tareas.filter(t=>t.socio===S.uid&&(t.diaria||(!t.hecha&&(!t.fecha||t.fecha<=TODAY))||(t.hecha&&t.hechaFecha===TODAY)));
 $('#hoy-tareas').innerHTML=ts.length?ts.map(t=>taskRow(t,false)).join(''):'<div class="empty">Sin tareas para hoy.</div>'}
@@ -306,14 +318,16 @@ const chip=(act,v,label,on)=>`<button type="button" data-act="${act}" data-v="${
 function renderClientes(){const q=$('#q').value.trim().toLowerCase();
 const p=partner();
 $('#fs-chips').innerHTML=chip('fs','me','Míos',S.fs==='me')+(p?chip('fs',p,esc(sname(p)),S.fs===p):'')+chip('fs','none','Sin asignar',S.fs==='none')+chip('fs','','Todos',S.fs==='');
+$('#fp-chips').innerHTML=chip('fp','','Toda prioridad',!S.fp)+['A','B','C'].map(k=>chip('fp',k,'Prioridad '+k,S.fp===k)).join('')+chip('fp','sintel','Sin teléfono',S.fp==='sintel');
 $('#fe-chips').innerHTML=chip('fe','','Cualquier estado',!S.fe)+Object.entries(RES).map(([k,r])=>chip('fe',k,`<i class="dot" style="background:${r.c}"></i> ${r.t}`,S.fe===k)).join('');
 const fsv=S.fs==='me'?S.uid:S.fs;
-const list=S.clientes.filter(c=>(!S.fe||c.estado===S.fe)&&(!fsv||(fsv==='none'?!c.socio:c.socio===fsv))&&(!q||[c.nombre,c.empresa,c.telefono,c.sector,c.ciudad].join(' ').toLowerCase().includes(q))).sort((a,b)=>(a.orden||0)-(b.orden||0));
-const by=k=>S.clientes.filter(c=>c.estado===k).length;
-$('#cli-sum').textContent=`${S.clientes.length} clientes · ${by('pendiente')} pendientes · ${by('interesado')} interesados · ${by('reunion')} reuniones · ${by('cliente')} cerrados`;
-if(!S.clientes.length){$('#cli-list').innerHTML='<div class="card empty">Todavía no hay clientes. Pulsa <b>Importar Excel</b> y sube el archivo con la lista de llamadas.</div>';return}
+const by=k=>S.clientes.filter(c=>c.estado===k).length;const gN=S.clientes.filter(c=>/^g\d{3}$/.test(c.id)).length;
+const resume=gN&&gN<SEEDN&&!seeding?`<button class="pri wide" style="margin-bottom:12px" data-act="seed">Completar la carga (faltan ${SEEDN-gN})</button>`:'';
+const list=S.clientes.filter(c=>(!S.fp||(S.fp==='sintel'?!c.telefono:c.prioridad===S.fp))&&(!S.fe||c.estado===S.fe)&&(!fsv||(fsv==='none'?!c.socio:c.socio===fsv))&&(!q||[c.nombre,c.empresa,c.telefono,c.sector,c.ciudad].join(' ').toLowerCase().includes(q))).sort((a,b)=>(a.orden||0)-(b.orden||0));
+$('#cli-sum').textContent=`${S.clientes.length} negocios · ${S.clientes.filter(c=>c.prioridad==='A').length} de prioridad A · ${by('pendiente')} pendientes · ${by('interesado')} interesados · ${by('reunion')} reuniones · ${by('cliente')} cerrados`;
+if(!S.clientes.length){$('#cli-list').innerHTML='<div class="card empty">Todavía no hay clientes.<br><br><button class="pri" data-act="seed">Cargar los 190 negocios de Girona</button><br><br>o pulsa <b>Importar Excel</b> para subir otra lista.</div>';return}
 if(!list.length){$('#cli-list').innerHTML='<div class="card empty">Ningún cliente coincide con el filtro.</div>';return}
-$('#cli-list').innerHTML=`<p class="small mute" style="margin:0 0 8px">${list.length} resultado${list.length===1?'':'s'}</p><div class="cgrid">${list.slice(0,S.page).map(c=>`<button class="cc" data-act="client" data-id="${esc(c.id)}"><span class="n">${esc(c.nombre)}</span><span class="r">${badge(c.estado)}</span><span class="small mute">${c.empresa&&c.empresa!==c.nombre?esc(c.empresa)+' · ':''}${esc(c.telefono||'')}</span><span class="small mute r">${c.socio?`<i class="dot" style="background:${esc(socio(c.socio).color)}"></i> ${esc(sname(c.socio))}`:'Libre'}</span>${c.ultima||c.proxima?`<span class="small mute" style="grid-column:1/-1">${c.ultima?'Última: '+esc(fmt(c.ultima)):''}${c.proxima?' · Próxima: '+esc(fmt(c.proxima)):''}</span>`:''}</button>`).join('')}</div>${list.length>S.page?`<button class="wide" style="margin-top:12px" data-act="more">Mostrar más (${list.length-S.page})</button>`:''}`}
+$('#cli-list').innerHTML=resume+`<p class="small mute" style="margin:0 0 8px">${list.length} resultado${list.length===1?'':'s'}</p><div class="cgrid">${list.slice(0,S.page).map(c=>`<button class="cc" data-act="client" data-id="${esc(c.id)}"><span class="n" style="display:flex;gap:8px;align-items:center">${prChip(c.prioridad)}<span>${esc(c.nombre)}</span></span><span class="r">${badge(c.estado)}</span><span class="small mute">${sub(c)}${c.telefono?' · '+esc(c.telefono):' · sin teléfono'}</span><span class="small mute r">${c.socio?`<i class="dot" style="background:${esc(socio(c.socio).color)}"></i> ${esc(sname(c.socio))}`:'Libre'}</span>${c.ultima||c.proxima?`<span class="small mute" style="grid-column:1/-1">${c.ultima?'Última: '+esc(fmt(c.ultima)):''}${c.proxima?' · Próxima: '+esc(fmt(c.proxima)):''}</span>`:''}</button>`).join('')}</div>${list.length>S.page?`<button class="wide" style="margin-top:12px" data-act="more">Mostrar más (${list.length-S.page})</button>`:''}`}
 
 /* ---------- Tareas ---------- */
 const tDone=t=>t.diaria?!!(t.hechos&&t.hechos[TODAY]):!!t.hecha;
@@ -368,8 +382,11 @@ openOv(`<h2>Mi cuenta</h2><p class="small mute" style="margin:0">Sesión iniciad
 <p class="small mute" style="margin:0">Cuentas de la app: ${ids().map(id=>esc(sname(id))).join(' y ')}${p?'':' · queda 1 cuenta libre para tu socio: comparte la app con él desde el menú Compartir.'}</p>
 <div class="row"><button data-act="close">Cerrar</button><button class="pri" data-act="psave" data-c="${esc(me.color)}">Guardar</button></div>`)}
 
+const pitch=c=>c.porque||c.oferta?`<div class="pitch">${c.porque?`<div><b>Por qué llamar</b>${esc(c.porque)}</div>`:''}${c.oferta?`<div><b>Qué les ofrecemos</b>${esc(c.oferta)}</div>`:''}</div>`:'';
 function openCall(id){const c=S.clientes.find(x=>x.id===id);if(!c)return;selRes=null;
-openOv(`<div><h2>${esc(c.nombre)}</h2><p style="margin:4px 0 0">${c.telefono?`<a href="${esc(telHref(c.telefono))}">${esc(c.telefono)}</a>`:'<span class="mute">Sin teléfono</span>'}${c.empresa&&c.empresa!==c.nombre?' <span class="mute">· '+esc(c.empresa)+'</span>':''}</p>${c.notas?`<p class="small mute" style="margin:6px 0 0">${esc(c.notas)}</p>`:''}</div>
+openOv(`<div><h2 style="display:flex;gap:8px;align-items:center">${prChip(c.prioridad)}<span>${esc(c.nombre)}</span></h2><p class="small mute" style="margin:4px 0 0">${sub(c)}</p></div>
+${c.telefono?`<div class="acts" style="display:grid">${phoneBtn(c,esc(c.telefono))}<span></span></div>`:`<div style="display:grid;gap:8px">${safeUrl(c.maps)?`<a href="${esc(safeUrl(c.maps))}" target="_blank" rel="noopener">Buscar el teléfono en Google Maps</a>`:''}<label>Teléfono (si lo encuentras, se guarda)<input id="c-tel" type="tel" inputmode="tel"></label></div>`}
+${pitch(c)}${c.notas?`<p class="small mute" style="margin:0">${esc(c.notas)}</p>`:''}
 <div><label style="margin-bottom:6px">¿Cómo ha ido?</label><div class="res">${CALL_RES.map(k=>`<button type="button" data-act="res" data-r="${k}"><i class="dot" style="background:${RES[k].c}"></i>${RES[k].t}</button>`).join('')}</div></div>
 <label>Nota<textarea id="c-nota" placeholder="Qué te ha dicho, siguiente paso…"></textarea></label>
 <label id="c-pw" hidden>Próximo contacto<input type="date" id="c-prox"></label>
@@ -379,18 +396,21 @@ function openClient(id){const c=id?S.clientes.find(x=>x.id===id):{estado:'pendie
 const hist=id?S.llamadas.filter(l=>l.cliente===id).sort((a,b)=>(b.ts||0)-(a.ts||0)):[];
 const f=(k,l,t='text')=>`<label>${l}<input id="k-${k}" type="${t}" value="${esc(c[k]||'')}"></label>`;
 openOv(`<h2>${id?esc(c.nombre):'Nuevo cliente'}</h2>
-${id?`<div class="acts" style="grid-template-columns:1fr 1.3fr;display:grid;gap:8px">${c.telefono?`<a href="${esc(telHref(c.telefono))}">Llamar ${esc(c.telefono)}</a>`:'<span></span>'}<button class="pri" data-act="call" data-id="${esc(id)}">Registrar llamada</button></div>`:''}
+${id?`<div class="acts" style="display:grid">${phoneBtn(c)}<button class="pri" data-act="call" data-id="${esc(id)}">Registrar llamada</button></div>
+<div class="meta">${c.prioridad?`<span>Prioridad ${esc(c.prioridad)}${c.puntos?' · '+esc(c.puntos)+' puntos':''}</span>`:''}${c.notaGoogle?`<span>${esc(String(c.notaGoogle).replace('.',','))}★ · ${esc(c.resenas||0)} reseñas</span>`:''}${c.direccion?`<span>${esc(c.direccion)}</span>`:''}${safeUrl(c.maps)?`<a href="${esc(safeUrl(c.maps))}" target="_blank" rel="noopener">Ver en Google Maps</a>`:''}</div>${pitch(c)}`:''}
 <div class="f2">${f('nombre','Nombre')}${f('empresa','Empresa')}${f('telefono','Teléfono','tel')}${f('email','Email','email')}${f('sector','Sector')}${f('ciudad','Ciudad')}
 <label>Socio<select id="k-socio"><option value="">Sin asignar</option>${ids().map(s=>`<option value="${esc(s)}" ${s===c.socio?'selected':''}>${esc(sname(s))}</option>`).join('')}</select></label>
 <label>Estado<select id="k-estado">${Object.entries(RES).map(([k,r])=>`<option value="${k}" ${k===c.estado?'selected':''}>${r.t}</option>`).join('')}</select></label>
-${f('proxima','Próximo contacto','date')}</div>
+${f('proxima','Próximo contacto','date')}
+<label>Prioridad<select id="k-prioridad">${['','A','B','C'].map(p=>`<option value="${p}" ${p===(c.prioridad||'')?'selected':''}>${p||'Sin prioridad'}</option>`).join('')}</select></label></div>
 <label>Notas<textarea id="k-notas">${esc(c.notas||'')}</textarea></label>
 ${id?`<div><h3 style="margin-bottom:8px">Historial (${hist.length})</h3><div class="hist">${hist.length?hist.map(l=>`<div><b>${esc(fmt(l.fecha))}</b> ${esc(l.hora||'')} · ${esc(sname(l.socio))} · ${esc(RES[l.resultado]?.t||'')}${l.nota?`<br><span class="mute">${esc(l.nota)}</span>`:''}</div>`).join(''):'<span class="mute small">Sin llamadas registradas.</span>'}</div></div>`:''}
 <div class="row">${id?`<button class="ghost" data-act="kdel" data-id="${esc(id)}">Eliminar</button>`:''}<button data-act="close">Cancelar</button><button class="pri" data-act="ksave" data-id="${esc(id||'')}">Guardar</button></div>`)}
 
 /* ---------- importar Excel ---------- */
 const norm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
-const MAP=[['telefono',/tel|movil|phone|numero/],['email',/mail|correo/],['empresa',/empresa|negocio|compan|razon|marca|comercio/],['nombre',/nombre|contacto|cliente|persona/],['sector',/sector|categor|tipo|activ/],['ciudad',/ciudad|poblac|zona|local|provinc/],['notas',/nota|coment|observ/],['socio',/socio|asignad|responsable/]];
+const MAP=[['telefono',/tel|movil|phone/],['email',/mail|correo/],['prioridad',/prioridad/],['puntos',/puntos|score/],['porque',/por que|motivo/],['oferta',/ofrec|oferta/],['resenas',/resen/],['notaGoogle',/nota google|valoraci|rating/],['direccion',/direcc/],['estado',/estado/],['nombre',/negocio|nombre|cliente/],['empresa',/empresa|razon|marca|comercio/],['sector',/sector|categor|tipo|activ/],['ciudad',/ciudad|poblac|zona|local|provinc/],['notas',/nota|coment|observ/],['socio',/socio|asignad|responsable/]];
+const EST={'por llamar':'pendiente','pendiente':'pendiente','no contesta':'no_contesta','volver a llamar':'volver','interesado':'interesado','reunion agendada':'reunion','reunion':'reunion','cerrado':'cliente','cliente':'cliente','no interesado':'no_interesa'};
 let IMP=null;
 const splitRows=t=>t.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split(l.includes('\t')?'\t':(l.includes(';')?';':',')));
 function openImport(){IMP=null;openOv(`<h2>Importar clientes</h2><p class="mute small" style="margin:0">Sube el Excel (.xlsx o .csv) o pega las filas copiadas del Excel, con la fila de títulos. Se reconocen columnas como Nombre, Empresa, Teléfono, Email, Sector, Ciudad, Notas y Socio.</p>
@@ -398,18 +418,31 @@ function openImport(){IMP=null;openOv(`<h2>Importar clientes</h2><p class="mute 
 <div class="row"><button data-act="close">Cancelar</button><button class="pri" id="i-go" data-act="igo" disabled>Importar</button></div>`);
 $('#i-paste').addEventListener('input',e=>prep(splitRows(e.target.value)));
 $('#i-file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;$('#i-prev').textContent='Leyendo archivo…';
-try{if(/\.csv$/i.test(file.name))prep(splitRows(await file.text()));else{await loadXlsx();const wb=XLSX.read(await file.arrayBuffer());prep(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}))}}catch(err){console.error(err);$('#i-prev').textContent='No se pudo leer el archivo. Prueba a copiar y pegar las filas.'}})}
+try{if(/\.csv$/i.test(file.name))prep(splitRows(await file.text()));else{await loadXlsx();const wb=XLSX.read(await file.arrayBuffer());{let best=null;for(const n of wb.SheetNames){const sh=wb.Sheets[n];const rows=XLSX.utils.sheet_to_json(sh,{header:1,defval:'',blankrows:true});const d=detect(rows);if(d.hi>=0&&(!best||d.score>best.d.score))best={sh,rows,d}}
+if(!best)prep([[]]);else{const{sh,rows}=best;prep(rows,rows.map((r,i)=>r.map((_,j)=>sh[XLSX.utils.encode_cell({r:i,c:j})]?.l?.Target||'')))}}}}catch(err){console.error(err);$('#i-prev').textContent='No se pudo leer el archivo. Prueba a copiar y pegar las filas.'}})}
 function loadXlsx(){return window.XLSX?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
-function prep(rows){rows=rows.filter(r=>r.some(v=>String(v).trim()));const go=$('#i-go'),pv=$('#i-prev');
-if(rows.length<2){IMP=null;pv.textContent='Hacen falta la fila de títulos y al menos un cliente.';go.disabled=true;return}
-const head=rows[0].map(norm),cols={},used=new Set();for(const[k,re]of MAP){const i=head.findIndex((h,j)=>!used.has(j)&&re.test(h));if(i>=0){cols[k]=i;used.add(i)}}
-if(cols.nombre==null&&cols.empresa==null){pv.textContent='No encuentro una columna de nombre o empresa en la primera fila.';go.disabled=true;return}
-const phones=new Set(S.clientes.map(c=>String(c.telefono||'').replace(/\D/g,'')).filter(Boolean));let dup=0;
+function detect(rows){let best={hi:-1,cols:{},score:0};for(let r=0;r<Math.min(rows.length,15);r++){const head=(rows[r]||[]).map(norm),c={},used=new Set();for(const[k,re]of MAP){const i=head.findIndex((h,j)=>h&&!used.has(j)&&re.test(h));if(i>=0){c[k]=i;used.add(i)}}const sc=Object.keys(c).length+Math.min(rows.length-r,1000)/1000;if((c.nombre!=null||c.empresa!=null)&&sc>best.score)best={hi:r,cols:c,score:sc}}return best}
+function prep(rows,links,quiet){const go=$('#i-go'),pv=$('#i-prev');links=links||[];
+const{hi,cols}=detect(rows);
+if(hi<0){if(quiet)return false;IMP=null;pv.textContent='No encuentro una fila de títulos con una columna de nombre o negocio.';go.disabled=true;return false}
+const phones=new Set(S.clientes.map(c=>String(c.telefono||'').replace(/\D/g,'')).filter(Boolean));const names=new Set(S.clientes.map(c=>norm(c.nombre)));let dup=0;
 const byName={};for(const id of ids())byName[norm(sname(id)).split(' ')[0]]=id;
-IMP=rows.slice(1).map(r=>{const g=k=>cols[k]==null?'':String(r[cols[k]]??'').trim();return{nombre:g('nombre')||g('empresa'),empresa:g('empresa'),telefono:g('telefono'),email:g('email'),sector:g('sector'),ciudad:g('ciudad'),notas:g('notas'),socio:byName[norm(g('socio')).split(' ')[0]]||''}}).filter(o=>{if(!o.nombre)return false;const p=o.telefono.replace(/\D/g,'');if(p&&phones.has(p)){dup++;return false}p&&phones.add(p);return true});
-pv.innerHTML=`<b>${IMP.length} clientes listos para importar</b>${dup?` · ${dup} repetidos (mismo teléfono) se omiten`:''}<br><span class="mute">Columnas: ${Object.entries(cols).map(([k,i])=>esc(k)+' ← “'+esc(rows[0][i])+'”').join(', ')}</span>`;go.disabled=!IMP.length}
+IMP=[];for(let r=hi+1;r<rows.length;r++){const row=rows[r]||[];const g=k=>cols[k]==null?'':String(row[cols[k]]??'').trim();const nombre=g('nombre')||g('empresa');if(!nombre)continue;
+let tel=g('telefono');const maps=cols.telefono!=null?(links[r]?.[cols.telefono]||''):'';if(!/\d{6}/.test(tel.replace(/\D/g,'')))tel='';
+const o={nombre,empresa:g('nombre')?g('empresa'):'',telefono:tel,email:g('email'),sector:g('sector'),ciudad:g('ciudad'),notas:g('notas'),prioridad:g('prioridad').toUpperCase().slice(0,1),porque:g('porque'),oferta:g('oferta'),direccion:g('direccion'),maps:/^https:\/\//.test(maps)?maps:'',puntos:+g('puntos')||0,resenas:+g('resenas')||0,notaGoogle:+String(g('notaGoogle')).replace(',','.')||0,estado:EST[norm(g('estado'))]||'pendiente',socio:byName[norm(g('socio')).split(' ')[0]]||''};
+const p=tel.replace(/\D/g,'');if((p&&phones.has(p))||names.has(norm(nombre))){dup++;continue}p&&phones.add(p);names.add(norm(nombre));IMP.push(o)}
+IMP.sort((a,b)=>pri(a)-pri(b)||(a.telefono?0:1)-(b.telefono?0:1)||b.puntos-a.puntos);
+pv.innerHTML=`<b>${IMP.length} negocios listos para importar</b>${dup?` · ${dup} repetidos se omiten`:''}<br><span class="mute">Columnas: ${Object.entries(cols).map(([k,i])=>esc(k)+' ← “'+esc(rows[hi][i])+'”').join(', ')}</span>`;go.disabled=!IMP.length;return true}
 async function doImport(){if(!IMP)return;const b=$('#i-go');b.disabled=true;let base=Math.max(0,...S.clientes.map(c=>c.orden||0))+1,i=0;
-try{for(const o of IMP){await S.db.collection('clientes').add({...o,estado:'pendiente',ultima:'',ultimaNota:'',proxima:'',orden:base++,alta:TODAY});i++;b.textContent=`Importando ${i}/${IMP.length}…`}closeOv();toast(`${i} clientes importados`)}catch(e){fail(e);b.textContent=`Parado en ${i}/${IMP.length}`}}
+try{for(const o of IMP){await S.db.collection('clientes').add({...o,ultima:'',ultimaNota:'',proxima:'',orden:base++,alta:TODAY});i++;b.textContent=`Importando ${i}/${IMP.length}…`}closeOv();toast(`${i} clientes importados`)}catch(e){fail(e);b.textContent=`Parado en ${i}/${IMP.length}`}}
+
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const SEEDN=190;let seeding=false;
+async function seed(btn){if(seeding)return;seeding=true;btn.disabled=true;note('Descargando la lista de negocios…');
+try{const res=await fetch('clientes-girona.json');const list=await res.json();const have=new Set(S.clientes.map(c=>c.id));let i=0;
+for(const o of list){const{id,...d}=o;i++;if(!/^g\d{3}$/.test(String(id))||have.has(id))continue;
+for(let t=0;;t++){try{await S.db.doc('clientes/'+id).set({...d,socio:'',ultima:'',ultimaNota:'',proxima:''});break}catch(e){if(t<3&&e&&(e.code==='resource_exhausted'||e.code==='unavailable')){await wait(1500*(t+1));continue}throw e}}
+note(`Cargando negocios: ${i} de ${list.length}…`)}note('');toast('Lista de negocios cargada')}catch(e){fail(e);note('La carga se ha parado. Ve a Clientes y pulsa “Completar la carga”.')}seeding=false;render()}
 
 /* ---------- acciones ---------- */
 let selRes=null;
@@ -421,17 +454,19 @@ if(a==='profile')return openProfile();
 if(a==='psave'){const n=$('#p-n').value.trim();if(!n)return toast('Escribe tu nombre');el.disabled=true;try{await db.doc('socios/'+S.uid).update({nombre:n.slice(0,40),color:el.dataset.c});closeOv()}catch(err){fail(err);el.disabled=false}return}
 if(a==='fs'){S.fs=el.dataset.v;S.page=60;return renderClientes()}
 if(a==='fe'){S.fe=el.dataset.v;S.page=60;return renderClientes()}
+if(a==='fp'){S.fp=el.dataset.v;S.page=60;return renderClientes()}
+if(a==='seed')return seed(el);
 if(a==='tf'){S.tf=el.dataset.v;return renderTareas()}
 if(a==='call')return openCall(id);
 if(a==='res'){selRes=el.dataset.r;ovb.querySelectorAll('.res button').forEach(b=>b.classList.toggle('sel',b===el));$('#c-pw').hidden=!['volver','interesado','no_contesta','reunion'].includes(selRes);$('#c-prox').value=selRes==='volver'?addDays(TODAY,1):selRes==='no_contesta'?addDays(TODAY,2):'';$('#c-save').disabled=false;return}
 if(a==='csave'){const c=S.clientes.find(x=>x.id===id);if(!c||!selRes)return;el.disabled=true;const nota=$('#c-nota').value.trim(),prox=$('#c-pw').hidden?'':$('#c-prox').value,d=new Date();
 try{await db.collection('llamadas').add({cliente:id,clienteNombre:c.nombre,socio:S.uid,fecha:TODAY,hora:pad(d.getHours())+':'+pad(d.getMinutes()),ts:Date.now(),resultado:selRes,nota});
-await db.doc('clientes/'+id).update({estado:selRes,ultima:TODAY,ultimaNota:nota,proxima:prox,socio:c.socio||S.uid});closeOv();toast('Llamada registrada')}catch(err){fail(err);el.disabled=false}return}
-if(a==='assign'){const free=S.clientes.filter(c=>!c.socio&&c.estado==='pendiente').sort((x,y)=>(x.orden||0)-(y.orden||0)).slice(0,5);if(!free.length)return toast('No quedan clientes libres');el.disabled=true;
+const upd={estado:selRes,ultima:TODAY,ultimaNota:nota,proxima:prox,socio:c.socio||S.uid};const tel=$('#c-tel')?.value.trim();if(tel)upd.telefono=tel;await db.doc('clientes/'+id).update(upd);closeOv();toast('Llamada registrada')}catch(err){fail(err);el.disabled=false}return}
+if(a==='assign'){const free=S.clientes.filter(c=>!c.socio&&c.estado==='pendiente').sort((x,y)=>pri(x)-pri(y)||(x.telefono?0:1)-(y.telefono?0:1)||(x.orden||0)-(y.orden||0)).slice(0,5);if(!free.length)return toast('No quedan clientes libres');el.disabled=true;
 try{for(const c of free)await db.doc('clientes/'+c.id).update({socio:S.uid});toast(`${free.length} clientes asignados a ti`)}catch(err){fail(err)}el.disabled=false;return}
 if(a==='client')return openClient(id);
 if(a==='newclient')return openClient(null);
-if(a==='ksave'){const g=k=>$('#k-'+k).value.trim();const o={nombre:g('nombre'),empresa:g('empresa'),telefono:g('telefono'),email:g('email'),sector:g('sector'),ciudad:g('ciudad'),socio:g('socio'),estado:g('estado'),proxima:g('proxima'),notas:g('notas')};if(!o.nombre)return toast('El cliente necesita un nombre');el.disabled=true;
+if(a==='ksave'){const g=k=>$('#k-'+k).value.trim();const o={nombre:g('nombre'),empresa:g('empresa'),telefono:g('telefono'),email:g('email'),sector:g('sector'),ciudad:g('ciudad'),socio:g('socio'),estado:g('estado'),proxima:g('proxima'),notas:g('notas'),prioridad:g('prioridad')};if(!o.nombre)return toast('El cliente necesita un nombre');el.disabled=true;
 try{if(id)await db.doc('clientes/'+id).update(o);else await db.collection('clientes').add({...o,ultima:'',ultimaNota:'',orden:Math.max(0,...S.clientes.map(c=>c.orden||0))+1,alta:TODAY});closeOv();toast('Cliente guardado')}catch(err){fail(err);el.disabled=false}return}
 if(a==='kdel'){if(!el.dataset.sure){el.dataset.sure=1;el.textContent='¿Seguro? Pulsa otra vez';el.style.color='var(--coral)';return}try{await db.doc('clientes/'+id).delete();closeOv();toast('Cliente eliminado')}catch(err){fail(err)}return}
 if(a==='more'){S.page+=60;return renderClientes()}
