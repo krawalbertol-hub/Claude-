@@ -3,6 +3,6 @@
 // Supabase > Project Settings > API. Esta clave es pública por diseño: los datos los protegen
 // las reglas de supabase.sql (solo los 2 socios autorizados pueden leer y escribir).
 window.ORBIXEL_CONFIG = {
-  url: '',
+  url: 'https://qftjmrjoxclixkszgbjh.supabase.co',
   anonKey: ''
 };
