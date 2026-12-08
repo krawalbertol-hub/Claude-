@@ -1,5 +1,5 @@
 // Funciona sin conexión: guarda en caché la app la primera vez que se abre.
-const CACHE = 'habitos-v1';
+const CACHE = 'ritmo-v2';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

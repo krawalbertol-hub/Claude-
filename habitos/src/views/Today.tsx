@@ -5,6 +5,7 @@ import { addDays, cap, DAY_SHORT, duration, fmtMin, keyOf, longDate, MONTHS, now
 import { cssColor } from '../lib/colors';
 import type { AppData, Category } from '../lib/types';
 import { NavHeader, Ring, Rings } from '../components/ui';
+import { Brand } from '../components/Logo';
 import { Icon } from '../components/Icon';
 import { HabitRow } from '../components/HabitRow';
 
@@ -47,6 +48,7 @@ export function Today({ date, setDate, now, openHabit, openSettings }: { date: D
     <>
       <NavHeader
         title={title}
+        lead={<Brand size={26} />}
         eyebrow={cap(longDate(date))}
         actions={<>
           {!isToday && <button type="button" className="btn small tinted" onClick={() => setDate(today())}>Hoy</button>}

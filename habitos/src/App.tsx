@@ -3,6 +3,7 @@ import { useStore } from './lib/store';
 import { today } from './lib/date';
 import { Icon } from './components/Icon';
 import { useNow } from './components/ui';
+import { LogoMark } from './components/Logo';
 import { Today } from './views/Today';
 import { Week } from './views/Week';
 import { Progress } from './views/Progress';
@@ -60,6 +61,7 @@ export function App() {
 
   return (
     <div className="app">
+      <Splash />
       <main>
         {tab === 'today' && <Today date={date} setDate={setDate} now={now} openHabit={openHabit} openSettings={() => setModal({ kind: 'settings' })} />}
         {tab === 'week' && <Week goToDay={goToDay} openHabit={openHabit} now={now} />}
@@ -83,6 +85,27 @@ export function App() {
       {modal?.kind === 'block' && <BlockEditor id={modal.id} onClose={() => setModal(null)} />}
       {modal?.kind === 'settings' && <SettingsSheet onClose={() => setModal(null)} toast={toast} />}
       {toastMsg && <div className="toast" role="status"><Icon name="check" size={18} stroke={2.6} />{toastMsg}</div>}
+    </div>
+  );
+}
+
+/** Pantalla de bienvenida con el logo (una vez por sesión) */
+function Splash() {
+  const [phase, setPhase] = useState<'show' | 'hide' | 'gone'>(() => {
+    try { return sessionStorage.getItem('splash') ? 'gone' : 'show'; } catch { return 'gone'; }
+  });
+  useEffect(() => {
+    if (phase !== 'show') return;
+    try { sessionStorage.setItem('splash', '1'); } catch { /* sin almacenamiento */ }
+    const a = setTimeout(() => setPhase('hide'), 900);
+    const b = setTimeout(() => setPhase('gone'), 1300);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, [phase]);
+  if (phase === 'gone') return null;
+  return (
+    <div className={`splash ${phase === 'hide' ? 'out' : ''}`} aria-hidden="true">
+      <div className="splash-mark"><LogoMark size={96} /></div>
+      <div className="splash-name">Ritmo</div>
     </div>
   );
 }

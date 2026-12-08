@@ -1,4 +1,6 @@
-# Hábitos
+# Ritmo
+
+<img src="public/logo.svg" width="96" alt="Logo de Ritmo">
 
 App personal (PWA) para organizar hábitos semanales, con estilo iOS.
 

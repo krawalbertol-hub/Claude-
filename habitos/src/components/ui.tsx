@@ -110,7 +110,7 @@ export function Confirm({ title, text, action, onConfirm, onCancel }: { title: s
 }
 
 /** Barra de navegación con título grande que se encoge al hacer scroll */
-export function NavHeader({ title, eyebrow, actions }: { title: string; eyebrow?: string; actions?: ReactNode }) {
+export function NavHeader({ title, eyebrow, actions, lead }: { title: string; eyebrow?: string; actions?: ReactNode; lead?: ReactNode }) {
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 40);
@@ -120,6 +120,7 @@ export function NavHeader({ title, eyebrow, actions }: { title: string; eyebrow?
   return (
     <>
       <div className={`navbar ${scrolled ? 'scrolled' : ''}`}>
+        {lead && <div className="nav-lead">{lead}</div>}
         <span className="small-title" aria-hidden="true">{title}</span>
         <div className="nav-actions">{actions}</div>
       </div>

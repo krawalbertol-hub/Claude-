@@ -1,3 +1,4 @@
+import { LogoMark } from '../components/Logo';
 import { useState } from 'react';
 import { actions, getState, uid, useStore } from '../lib/store';
 import { COLOR_KEYS, COLORS, cssColor } from '../lib/colors';
@@ -140,7 +141,7 @@ export function SettingsSheet({ onClose, toast }: { onClose: () => void; toast: 
   const [confirm, setConfirm] = useState<null | 'reset' | 'wipe'>(null);
   const exportData = () => {
     const blob = new Blob([JSON.stringify(getState(), null, 2)], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `habitos-copia-${todayKey()}.json`; a.click();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ritmo-copia-${todayKey()}.json`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     toast('Copia descargada');
   };
@@ -155,6 +156,11 @@ export function SettingsSheet({ onClose, toast }: { onClose: () => void; toast: 
 
   return (
     <Sheet title="Ajustes" onClose={onClose} left={<span />} right={<button type="button" className="r" onClick={onClose}>OK</button>}>
+      <div className="about">
+        <LogoMark size={76} />
+        <div className="about-name">Ritmo</div>
+        <div className="about-tag">Tus hábitos, cada semana.</div>
+      </div>
       <div className="section-head section" style={{ marginTop: 8 }}><span className="cap">Apariencia</span></div>
       <Segmented label="Apariencia" value={s.theme} onChange={(v) => actions.setSettings({ theme: v })} options={[{ value: 'auto', label: 'Automático' }, { value: 'light', label: 'Claro' }, { value: 'dark', label: 'Oscuro' }]} />
 
@@ -189,7 +195,7 @@ export function SettingsSheet({ onClose, toast }: { onClose: () => void; toast: 
       <div className="group section">
         <button type="button" className="row danger" onClick={() => setConfirm('reset')}>Volver a mis hábitos iniciales</button>
       </div>
-      <p className="footnote" style={{ textAlign: 'center', marginTop: 18 }}>Hábitos · v1.0</p>
+      <p className="footnote" style={{ textAlign: 'center', marginTop: 18 }}>Ritmo · v1.1</p>
 
       {confirm && (
         <Confirm
